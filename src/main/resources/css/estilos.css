@@ -1,0 +1,334 @@
+/* ============================================================================
+   Titan Athletics - Hoja de estilos principal
+   Paleta deportiva: Azul oscuro (#0F2942), acento turquesa (#0EA5A4) y fondos claros (#F4F7FA)
+   ============================================================================ */
+
+.root {
+    -fx-font-family: "Segoe UI", "DejaVu Sans", Arial, sans-serif;
+    -fx-font-size: 13px;
+    -fx-background-color: #F4F7FA;
+    -fx-text-fill: #1E293B;
+}
+
+/* Barra lateral de navegación */
+.sidebar {
+    -fx-background-color: #0F2942;
+    -fx-padding: 20 14 18 14;
+    -fx-spacing: 8;
+}
+
+.brand-title {
+    -fx-text-fill: #FFFFFF;
+    -fx-font-size: 20px;
+    -fx-font-weight: bold;
+}
+
+.brand-subtitle {
+    -fx-text-fill: #99F6E4;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+}
+
+.sidebar-separator {
+    -fx-background-color: #1E4468;
+    -fx-pref-height: 1;
+    -fx-max-height: 1;
+}
+
+.nav-button {
+    -fx-background-color: transparent;
+    -fx-text-fill: #E2E8F0;
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-alignment: CENTER_LEFT;
+    -fx-padding: 11 14 11 14;
+    -fx-background-radius: 8;
+    -fx-cursor: hand;
+    -fx-max-width: Infinity;
+}
+
+.nav-button:hover {
+    -fx-background-color: #1B3E61;
+    -fx-text-fill: #FFFFFF;
+}
+
+.nav-button-active {
+    -fx-background-color: #0EA5A4;
+    -fx-text-fill: #FFFFFF;
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-alignment: CENTER_LEFT;
+    -fx-padding: 11 14 11 14;
+    -fx-background-radius: 8;
+    -fx-cursor: hand;
+    -fx-max-width: Infinity;
+}
+
+.nav-button-active:hover {
+    -fx-background-color: #0D9488;
+}
+
+.sidebar-footer {
+    -fx-text-fill: #94A3B8;
+    -fx-font-size: 11px;
+}
+
+/* Encabezado superior del contenido */
+.top-header {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: transparent transparent #DCE5EF transparent;
+    -fx-border-width: 0 0 1 0;
+    -fx-padding: 16 24 14 24;
+}
+
+.module-title {
+    -fx-text-fill: #0F2942;
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
+}
+
+.module-subtitle {
+    -fx-text-fill: #475569;
+    -fx-font-size: 13px;
+}
+
+/* Contenedores tipo tarjeta */
+.content-pane {
+    -fx-background-color: #F4F7FA;
+    -fx-padding: 18 22 20 22;
+}
+
+.card {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 10;
+    -fx-border-color: #DCE5EF;
+    -fx-border-radius: 10;
+    -fx-border-width: 1;
+    -fx-padding: 16 18 16 18;
+    -fx-effect: dropshadow(gaussian, rgba(15, 41, 66, 0.06), 10, 0, 0, 2);
+}
+
+.section-title {
+    -fx-text-fill: #0F2942;
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+}
+
+.field-label {
+    -fx-text-fill: #334155;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+}
+
+.hint-label {
+    -fx-text-fill: #64748B;
+    -fx-font-size: 12px;
+}
+
+.warning-banner {
+    -fx-background-color: #FEF3C7;
+    -fx-border-color: #F59E0B;
+    -fx-border-radius: 6;
+    -fx-background-radius: 6;
+    -fx-text-fill: #92400E;
+    -fx-font-weight: bold;
+    -fx-padding: 8 12 8 12;
+}
+
+.info-banner {
+    -fx-background-color: #E6F7F7;
+    -fx-border-color: #0EA5A4;
+    -fx-border-radius: 6;
+    -fx-background-radius: 6;
+    -fx-text-fill: #0F2942;
+    -fx-padding: 8 12 8 12;
+}
+
+/* Campos de entrada */
+.text-field, .text-area, .combo-box, .date-picker {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: #CBD5E1;
+    -fx-border-radius: 6;
+    -fx-background-radius: 6;
+    -fx-padding: 6 9 6 9;
+    -fx-text-fill: #0F172A;
+}
+
+.combo-box, .date-picker {
+    -fx-padding: 2 4 2 4;
+}
+
+.text-field:focused, .text-area:focused, .combo-box:focused, .date-picker:focused {
+    -fx-border-color: #0EA5A4;
+    -fx-border-width: 1.5;
+}
+
+.text-field:disabled, .date-picker:disabled {
+    -fx-opacity: 0.78;
+    -fx-background-color: #F1F5F9;
+}
+
+.readonly-field {
+    -fx-background-color: #F1F5F9;
+    -fx-border-color: #CBD5E1;
+    -fx-text-fill: #0F2942;
+    -fx-font-weight: bold;
+}
+
+/* Botones */
+.btn-primary {
+    -fx-background-color: #0EA5A4;
+    -fx-text-fill: #FFFFFF;
+    -fx-font-weight: bold;
+    -fx-padding: 8 16 8 16;
+    -fx-background-radius: 7;
+    -fx-cursor: hand;
+}
+
+.btn-primary:hover {
+    -fx-background-color: #0D9488;
+}
+
+.btn-navy {
+    -fx-background-color: #0F2942;
+    -fx-text-fill: #FFFFFF;
+    -fx-font-weight: bold;
+    -fx-padding: 8 16 8 16;
+    -fx-background-radius: 7;
+    -fx-cursor: hand;
+}
+
+.btn-navy:hover {
+    -fx-background-color: #193D61;
+}
+
+.btn-secondary {
+    -fx-background-color: #E2E8F0;
+    -fx-text-fill: #1E293B;
+    -fx-font-weight: bold;
+    -fx-padding: 8 14 8 14;
+    -fx-background-radius: 7;
+    -fx-cursor: hand;
+}
+
+.btn-secondary:hover {
+    -fx-background-color: #CBD5E1;
+}
+
+.btn-danger {
+    -fx-background-color: #DC2626;
+    -fx-text-fill: #FFFFFF;
+    -fx-font-weight: bold;
+    -fx-padding: 8 14 8 14;
+    -fx-background-radius: 7;
+    -fx-cursor: hand;
+}
+
+.btn-danger:hover {
+    -fx-background-color: #B91C1C;
+}
+
+.btn-success {
+    -fx-background-color: #15803D;
+    -fx-text-fill: #FFFFFF;
+    -fx-font-weight: bold;
+    -fx-padding: 8 16 8 16;
+    -fx-background-radius: 7;
+    -fx-cursor: hand;
+}
+
+.btn-success:hover {
+    -fx-background-color: #166534;
+}
+
+/* Tarjetas de indicadores / totales */
+.stat-chip {
+    -fx-background-color: #F1F5F9;
+    -fx-border-color: #CBD5E1;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+    -fx-padding: 8 14 8 14;
+    -fx-font-weight: bold;
+    -fx-text-fill: #0F2942;
+}
+
+.stat-chip-ok {
+    -fx-background-color: #DCFCE7;
+    -fx-border-color: #86EFAC;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+    -fx-padding: 8 14 8 14;
+    -fx-font-weight: bold;
+    -fx-text-fill: #166534;
+}
+
+.stat-chip-danger {
+    -fx-background-color: #FEE2E2;
+    -fx-border-color: #FCA5A5;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+    -fx-padding: 8 14 8 14;
+    -fx-font-weight: bold;
+    -fx-text-fill: #991B1B;
+}
+
+.stat-chip-warn {
+    -fx-background-color: #FEF3C7;
+    -fx-border-color: #FCD34D;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+    -fx-padding: 8 14 8 14;
+    -fx-font-weight: bold;
+    -fx-text-fill: #92400E;
+}
+
+/* Tablas */
+.table-view {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: #CBD5E1;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+}
+
+.table-view .column-header-background {
+    -fx-background-color: #0F2942;
+    -fx-background-radius: 7 7 0 0;
+}
+
+.table-view .column-header, .table-view .filler {
+    -fx-background-color: transparent;
+    -fx-size: 36;
+    -fx-border-color: transparent #1E4468 transparent transparent;
+}
+
+.table-view .column-header .label {
+    -fx-text-fill: #FFFFFF;
+    -fx-font-weight: bold;
+    -fx-font-size: 12.5px;
+    -fx-alignment: CENTER_LEFT;
+    -fx-padding: 0 6 0 6;
+}
+
+.table-row-cell {
+    -fx-cell-size: 34;
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: transparent transparent #E2E8F0 transparent;
+}
+
+.table-row-cell:odd {
+    -fx-background-color: #F8FAFC;
+}
+
+.table-row-cell:selected {
+    -fx-background-color: #CCFBF1;
+}
+
+.table-row-cell:selected .text {
+    -fx-fill: #0F172A;
+}
+
+.table-cell {
+    -fx-alignment: CENTER_LEFT;
+    -fx-padding: 0 8 0 8;
+    -fx-text-fill: #1E293B;
+}

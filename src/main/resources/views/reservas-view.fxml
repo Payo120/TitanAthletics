@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox spacing="16.0"
+      xmlns="http://javafx.com/javafx/21"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="org.example.titanathletics.controller.ReservasController">
+
+    <!-- Tarjeta superior: crear o reactivar reserva -->
+    <VBox spacing="12.0" styleClass="card">
+        <Label styleClass="section-title" text="Registrar o reactivar reserva"/>
+
+        <HBox spacing="16.0">
+            <VBox spacing="6.0" HBox.hgrow="ALWAYS">
+                <Label styleClass="field-label" text="1. Buscar o seleccionar miembro *"/>
+                <TextField fx:id="txtFiltroMiembro" promptText="Filtrar miembro por nombre o documento..."/>
+                <ComboBox fx:id="cmbMiembro" maxWidth="Infinity" promptText="Seleccione un miembro"/>
+                <Label fx:id="lblInfoMiembro" styleClass="hint-label" wrapText="true"
+                       text="Seleccione un miembro para consultar su vigencia."/>
+            </VBox>
+
+            <VBox spacing="6.0" HBox.hgrow="ALWAYS">
+                <Label styleClass="field-label" text="2. Buscar o seleccionar clase deportiva *"/>
+                <TextField fx:id="txtFiltroClase" promptText="Filtrar clase por actividad o instructor..."/>
+                <ComboBox fx:id="cmbClase" maxWidth="Infinity" promptText="Seleccione una clase"/>
+                <Label fx:id="lblInfoClase" styleClass="hint-label" wrapText="true"
+                       text="Seleccione una clase para verificar su horario y cupo disponible."/>
+            </VBox>
+        </HBox>
+
+        <HBox alignment="CENTER_LEFT" spacing="12.0">
+            <Button fx:id="btnConfirmarReserva" mnemonicParsing="false" onAction="#confirmarReserva"
+                    styleClass="btn-primary" text="Confirmar reserva"/>
+            <Button fx:id="btnRefrescarCombos" mnemonicParsing="false" onAction="#recargarTodo"
+                    styleClass="btn-secondary" text="Actualizar listas"/>
+            <Label styleClass="hint-label"
+                   text="La membresía debe estar vigente tanto hoy como el día de la clase. Si ya existía una reserva cancelada, se reactiva."/>
+        </HBox>
+    </VBox>
+
+    <!-- Tarjeta inferior: listado y cancelación de reservas -->
+    <VBox spacing="12.0" styleClass="card" VBox.vgrow="ALWAYS">
+        <HBox alignment="CENTER_LEFT" spacing="10.0">
+            <TextField fx:id="txtBuscarReserva" promptText="Buscar reserva por miembro, documento, clase o instructor..."
+                       HBox.hgrow="ALWAYS"/>
+            <ComboBox fx:id="cmbFiltroEstado" prefWidth="178.0"/>
+            <Button fx:id="btnBuscarReserva" mnemonicParsing="false" onAction="#buscar"
+                    styleClass="btn-navy" text="Filtrar"/>
+            <Button fx:id="btnCancelarReserva" mnemonicParsing="false" onAction="#cancelarReserva"
+                    styleClass="btn-danger" text="Cancelar reserva seleccionada"/>
+        </HBox>
+
+        <TableView fx:id="tblReservas" VBox.vgrow="ALWAYS">
+            <columns>
+                <TableColumn fx:id="colMiembro" minWidth="150.0" prefWidth="175.0" text="Miembro"/>
+                <TableColumn fx:id="colDocumento" minWidth="110.0" prefWidth="125.0" text="Documento"/>
+                <TableColumn fx:id="colClase" minWidth="150.0" prefWidth="180.0" text="Clase"/>
+                <TableColumn fx:id="colFechaClase" maxWidth="105.0" minWidth="88.0" prefWidth="92.0" text="Fecha clase"/>
+                <TableColumn fx:id="colHoraClase" maxWidth="75.0" minWidth="62.0" prefWidth="68.0" text="Hora"/>
+                <TableColumn fx:id="colFechaRegistro" minWidth="120.0" prefWidth="130.0" text="Fecha registro"/>
+                <TableColumn fx:id="colEstado" maxWidth="115.0" minWidth="90.0" prefWidth="100.0" text="Estado"/>
+                <TableColumn fx:id="colAsistencia" maxWidth="115.0" minWidth="90.0" prefWidth="100.0" text="Asistencia"/>
+            </columns>
+            <columnResizePolicy>
+                <TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/>
+            </columnResizePolicy>
+        </TableView>
+    </VBox>
+
+</VBox>

@@ -1,0 +1,183 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Plantilla JasperReports 7.0.8 - Compatible con Jaspersoft Studio 7.0.8 -->
+<jasperReport name="control_asistencia" language="java" pageWidth="595" pageHeight="842" whenNoDataType="AllSectionsNoDetail" columnWidth="535" leftMargin="30" rightMargin="30" topMargin="28" bottomMargin="28" uuid="a3300003-1111-4111-8111-000000000001">
+	<style name="Base" default="true" fontName="DejaVu Sans" fontSize="9.5"/>
+	<style name="HeaderCol" mode="Opaque" forecolor="#FFFFFF" backcolor="#0F2942" hTextAlign="Left" vTextAlign="Middle" fontName="DejaVu Sans" fontSize="9.0" bold="true"/>
+	<style name="Celda" vTextAlign="Middle" fontName="DejaVu Sans" fontSize="8.8"/>
+
+	<parameter name="titulo" class="java.lang.String">
+		<defaultValueExpression><![CDATA["Reporte de Control de Asistencia"]]></defaultValueExpression>
+	</parameter>
+	<parameter name="filtrosAplicados" class="java.lang.String">
+		<defaultValueExpression><![CDATA[""]]></defaultValueExpression>
+	</parameter>
+	<parameter name="fechaGeneracion" class="java.lang.String">
+		<defaultValueExpression><![CDATA[""]]></defaultValueExpression>
+	</parameter>
+	<parameter name="totalRegistros" class="java.lang.Integer">
+		<defaultValueExpression><![CDATA[0]]></defaultValueExpression>
+	</parameter>
+	<parameter name="totalPresentes" class="java.lang.Integer">
+		<defaultValueExpression><![CDATA[0]]></defaultValueExpression>
+	</parameter>
+	<parameter name="totalAusentes" class="java.lang.Integer">
+		<defaultValueExpression><![CDATA[0]]></defaultValueExpression>
+	</parameter>
+	<parameter name="totalPendientes" class="java.lang.Integer">
+		<defaultValueExpression><![CDATA[0]]></defaultValueExpression>
+	</parameter>
+	<parameter name="sinResultados" class="java.lang.Boolean">
+		<defaultValueExpression><![CDATA[Boolean.FALSE]]></defaultValueExpression>
+	</parameter>
+
+	<field name="fecha" class="java.lang.String"/>
+	<field name="hora" class="java.lang.String"/>
+	<field name="clase" class="java.lang.String"/>
+	<field name="miembro" class="java.lang.String"/>
+	<field name="documento" class="java.lang.String"/>
+	<field name="asistencia" class="java.lang.String"/>
+
+	<title height="96">
+		<element kind="rectangle" uuid="a3300003-2222-4111-8111-000000000002" x="0" y="0" width="535" height="54" backcolor="#0F2942">
+			<pen lineWidth="0.0"/>
+		</element>
+		<element kind="rectangle" uuid="a3300003-2222-4111-8111-000000000003" x="0" y="54" width="535" height="4" backcolor="#0EA5A4">
+			<pen lineWidth="0.0"/>
+		</element>
+		<element kind="staticText" uuid="a3300003-2222-4111-8111-000000000004" x="14" y="8" width="200" height="16" forecolor="#99F6E4" fontSize="9.5" bold="true">
+			<text><![CDATA[TITAN ATHLETICS]]></text>
+		</element>
+		<element kind="textField" uuid="a3300003-2222-4111-8111-000000000005" x="14" y="24" width="385" height="24" forecolor="#FFFFFF" fontSize="14.5" bold="true">
+			<expression><![CDATA[$P{titulo}]]></expression>
+		</element>
+		<element kind="textField" uuid="a3300003-2222-4111-8111-000000000006" x="400" y="18" width="123" height="24" forecolor="#E2E8F0" fontSize="8.5" hTextAlign="Right" vTextAlign="Middle">
+			<expression><![CDATA["Generado:\n" + $P{fechaGeneracion}]]></expression>
+		</element>
+		<element kind="textField" uuid="a3300003-2222-4111-8111-000000000007" mode="Opaque" x="0" y="64" width="535" height="24" forecolor="#1E293B" backcolor="#F1F5F9" fontSize="8.5" textAdjust="StretchHeight" vTextAlign="Middle">
+			<expression><![CDATA["Filtros aplicados: " + $P{filtrosAplicados}]]></expression>
+			<box leftPadding="8" rightPadding="8" topPadding="4" bottomPadding="4">
+				<pen lineWidth="0.5" lineColor="#CBD5E1"/>
+			</box>
+		</element>
+	</title>
+
+	<columnHeader height="24">
+		<element kind="staticText" uuid="a3300003-3333-4111-8111-000000000001" x="0" y="0" width="62" height="24" hTextAlign="Center" style="HeaderCol">
+			<text><![CDATA[Fecha]]></text>
+		</element>
+		<element kind="staticText" uuid="a3300003-3333-4111-8111-000000000002" x="62" y="0" width="42" height="24" hTextAlign="Center" style="HeaderCol">
+			<text><![CDATA[Hora]]></text>
+		</element>
+		<element kind="staticText" uuid="a3300003-3333-4111-8111-000000000003" x="104" y="0" width="132" height="24" style="HeaderCol">
+			<text><![CDATA[Clase]]></text>
+			<box leftPadding="5" rightPadding="4"/>
+		</element>
+		<element kind="staticText" uuid="a3300003-3333-4111-8111-000000000004" x="236" y="0" width="130" height="24" style="HeaderCol">
+			<text><![CDATA[Miembro]]></text>
+			<box leftPadding="5" rightPadding="4"/>
+		</element>
+		<element kind="staticText" uuid="a3300003-3333-4111-8111-000000000005" x="366" y="0" width="104" height="24" style="HeaderCol">
+			<text><![CDATA[Documento]]></text>
+			<box leftPadding="5" rightPadding="4"/>
+		</element>
+		<element kind="staticText" uuid="a3300003-3333-4111-8111-000000000006" x="470" y="0" width="65" height="24" hTextAlign="Center" style="HeaderCol">
+			<text><![CDATA[Asistencia]]></text>
+		</element>
+	</columnHeader>
+
+	<detail>
+		<band height="22">
+			<element kind="textField" uuid="a3300003-4444-4111-8111-000000000001" positionType="Float" stretchType="ContainerHeight" x="0" y="0" width="62" height="22" fontSize="8.3" hTextAlign="Center" style="Celda">
+				<expression><![CDATA[$F{fecha}]]></expression>
+				<box topPadding="3" bottomPadding="3">
+					<bottomPen lineWidth="0.5" lineColor="#CBD5E1"/>
+					<leftPen lineWidth="0.5" lineColor="#E2E8F0"/>
+				</box>
+			</element>
+			<element kind="textField" uuid="a3300003-4444-4111-8111-000000000002" positionType="Float" stretchType="ContainerHeight" x="62" y="0" width="42" height="22" fontSize="8.3" hTextAlign="Center" style="Celda">
+				<expression><![CDATA[$F{hora}]]></expression>
+				<box topPadding="3" bottomPadding="3">
+					<bottomPen lineWidth="0.5" lineColor="#CBD5E1"/>
+					<leftPen lineWidth="0.5" lineColor="#E2E8F0"/>
+				</box>
+			</element>
+			<element kind="textField" uuid="a3300003-4444-4111-8111-000000000003" positionType="Float" stretchType="ContainerHeight" x="104" y="0" width="132" height="22" fontSize="8.5" textAdjust="StretchHeight" style="Celda">
+				<expression><![CDATA[$F{clase}]]></expression>
+				<box leftPadding="5" rightPadding="4" topPadding="3" bottomPadding="3">
+					<bottomPen lineWidth="0.5" lineColor="#CBD5E1"/>
+					<leftPen lineWidth="0.5" lineColor="#E2E8F0"/>
+				</box>
+			</element>
+			<element kind="textField" uuid="a3300003-4444-4111-8111-000000000004" positionType="Float" stretchType="ContainerHeight" x="236" y="0" width="130" height="22" fontSize="8.5" textAdjust="StretchHeight" style="Celda">
+				<expression><![CDATA[$F{miembro}]]></expression>
+				<box leftPadding="5" rightPadding="4" topPadding="3" bottomPadding="3">
+					<bottomPen lineWidth="0.5" lineColor="#CBD5E1"/>
+					<leftPen lineWidth="0.5" lineColor="#E2E8F0"/>
+				</box>
+			</element>
+			<element kind="textField" uuid="a3300003-4444-4111-8111-000000000005" positionType="Float" stretchType="ContainerHeight" x="366" y="0" width="104" height="22" fontSize="8.3" textAdjust="StretchHeight" style="Celda">
+				<expression><![CDATA[$F{documento}]]></expression>
+				<box leftPadding="4" rightPadding="4" topPadding="3" bottomPadding="3">
+					<bottomPen lineWidth="0.5" lineColor="#CBD5E1"/>
+					<leftPen lineWidth="0.5" lineColor="#E2E8F0"/>
+				</box>
+			</element>
+			<element kind="textField" uuid="a3300003-4444-4111-8111-000000000006" positionType="Float" stretchType="ContainerHeight" x="470" y="0" width="65" height="22" fontSize="8.5" hTextAlign="Center" bold="true" style="Celda">
+				<expression><![CDATA[$F{asistencia}]]></expression>
+				<box topPadding="3" bottomPadding="3">
+					<bottomPen lineWidth="0.5" lineColor="#CBD5E1"/>
+					<leftPen lineWidth="0.5" lineColor="#E2E8F0"/>
+					<rightPen lineWidth="0.5" lineColor="#E2E8F0"/>
+				</box>
+			</element>
+		</band>
+	</detail>
+
+	<pageFooter height="24">
+		<element kind="line" uuid="a3300003-5555-4111-8111-000000000001" x="0" y="2" width="535" height="1" forecolor="#CBD5E1"/>
+		<element kind="staticText" uuid="a3300003-5555-4111-8111-000000000002" x="0" y="6" width="320" height="14" forecolor="#64748B" fontSize="8.0">
+			<text><![CDATA[Titan Athletics · Reporte de Control de Asistencia]]></text>
+		</element>
+		<element kind="textField" uuid="a3300003-5555-4111-8111-000000000003" x="395" y="6" width="95" height="14" forecolor="#64748B" fontSize="8.0" hTextAlign="Right">
+			<expression><![CDATA["Página " + $V{PAGE_NUMBER} + " de"]]></expression>
+		</element>
+		<element kind="textField" uuid="a3300003-5555-4111-8111-000000000004" x="492" y="6" width="43" height="14" forecolor="#64748B" fontSize="8.0" evaluationTime="Report">
+			<expression><![CDATA[" " + $V{PAGE_NUMBER}]]></expression>
+		</element>
+	</pageFooter>
+
+	<!-- Distingue Pendiente y calcula por separado el total de Presentes y Ausentes -->
+	<summary height="80">
+		<element kind="staticText" uuid="a3300003-6666-4111-8111-000000000001" mode="Opaque" x="0" y="8" width="535" height="24" forecolor="#92400E" backcolor="#FEF3C7" hTextAlign="Center" vTextAlign="Middle" bold="true" removeLineWhenBlank="true">
+			<printWhenExpression><![CDATA[Boolean.TRUE.equals($P{sinResultados})]]></printWhenExpression>
+			<text><![CDATA[No se encontraron reservas confirmadas para el período y filtros seleccionados.]]></text>
+			<box>
+				<pen lineWidth="0.5" lineColor="#F59E0B"/>
+			</box>
+		</element>
+		<element kind="textField" uuid="a3300003-6666-4111-8111-000000000002" positionType="Float" mode="Opaque" x="0" y="42" width="130" height="28" forecolor="#0F2942" backcolor="#F1F5F9" hTextAlign="Center" vTextAlign="Middle" bold="true">
+			<expression><![CDATA["Confirmadas: " + $P{totalRegistros}]]></expression>
+			<box>
+				<pen lineWidth="0.5" lineColor="#CBD5E1"/>
+			</box>
+		</element>
+		<element kind="textField" uuid="a3300003-6666-4111-8111-000000000003" positionType="Float" mode="Opaque" x="135" y="42" width="130" height="28" forecolor="#166534" backcolor="#DCFCE7" hTextAlign="Center" vTextAlign="Middle" bold="true">
+			<expression><![CDATA["Presentes: " + $P{totalPresentes}]]></expression>
+			<box>
+				<pen lineWidth="0.5" lineColor="#86EFAC"/>
+			</box>
+		</element>
+		<element kind="textField" uuid="a3300003-6666-4111-8111-000000000004" positionType="Float" mode="Opaque" x="270" y="42" width="130" height="28" forecolor="#991B1B" backcolor="#FEE2E2" hTextAlign="Center" vTextAlign="Middle" bold="true">
+			<expression><![CDATA["Ausentes: " + $P{totalAusentes}]]></expression>
+			<box>
+				<pen lineWidth="0.5" lineColor="#FCA5A5"/>
+			</box>
+		</element>
+		<element kind="textField" uuid="a3300003-6666-4111-8111-000000000005" positionType="Float" mode="Opaque" x="405" y="42" width="130" height="28" forecolor="#92400E" backcolor="#FEF3C7" hTextAlign="Center" vTextAlign="Middle" bold="true">
+			<expression><![CDATA["Pendientes: " + $P{totalPendientes}]]></expression>
+			<box>
+				<pen lineWidth="0.5" lineColor="#FCD34D"/>
+			</box>
+		</element>
+	</summary>
+</jasperReport>

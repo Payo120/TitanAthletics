@@ -346,7 +346,9 @@ public class ClasesController {
                         String hora = LocalTime.now().format(FMT_RELOJ);
 
                         if (!resultado.googleConfigurado()) {
-                            String aviso = "Cupos locales actualizados (" + hora + "). " + resultado.mensajeConfiguracion();
+                            String aviso = esManual
+                                    ? "Cupos actualizados (" + hora + ") · QR listo para reservar (sync Google Forms opcional: requiere OAuth local)."
+                                    : "Cupos actualizados (" + hora + ") · QR listo para reservar.";
                             actualizarBannerEstado(aviso, "hint-label");
                             return;
                         }

@@ -173,9 +173,11 @@ Google Forms utiliza **dos tipos distintos de identificadores** que no son inter
    - Descarga el archivo JSON generado y guárdalo en el proyecto como:
      `config/google-oauth-credentials.local.json`
 
-### Paso 4 — Configurar los archivos locales (excluidos de Git)
+### Paso 4 — Configuración pública incluida y archivos locales opcionales (excluidos de Git)
 
-Copia [`config/google-forms.example.properties`](config/google-forms.example.properties) como `config/google-forms.local.properties` y completa los marcadores:
+El proyecto incluye en el classpath [`src/main/resources/config/google-forms-publico.properties`](src/main/resources/config/google-forms-publico.properties) con el enlace público del Google Form de Titan Athletics (sin ningún secreto). Gracias a esto, **cualquier integrante del equipo puede clonar o hacer `git pull` y ver los códigos QR funcionando de inmediato** sin crear archivos manuales.
+
+Si además deseas habilitar en tu equipo la **sincronización automática de respuestas vía Google Forms API (OAuth)** o apuntar a otro formulario propio, copia [`config/google-forms.example.properties`](config/google-forms.example.properties) como `config/google-forms.local.properties` y completa los marcadores:
 
 ```properties
 google.form.id=REEMPLAZAR_CON_FORM_ID_EDITABLE

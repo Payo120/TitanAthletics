@@ -12,11 +12,14 @@ import java.nio.file.Path;
 import java.util.Properties;
 
 /**
- * Carga la configuración local de Google Forms (enlace prerrellenado, IDs de preguntas y rutas OAuth)
- * desde {@code config/google-forms.local.properties} (o la ruta indicada en {@code GOOGLE_FORMS_CONFIG}).
+ * Carga la configuración de Google Forms (enlace prerrellenado, IDs de preguntas y rutas OAuth).
+ * Parte de los valores públicos incluidos en el classpath ({@code /config/google-forms-publico.properties})
+ * para que los códigos QR funcionen inmediatamente sin secretos, y superpone cualquier archivo local
+ * en {@code config/google-forms.local.properties} (o la ruta indicada en {@code GOOGLE_FORMS_CONFIG}).
  */
 public class ConfiguracionGoogleForms {
 
+    public static final String RECURSO_PUBLICO_POR_DEFECTO = "/config/google-forms-publico.properties";
     public static final String RUTA_POR_DEFECTO = "config/google-forms.local.properties";
     public static final String MARCADOR_CLASE_ID = "{claseId}";
     public static final String MARCADOR_CLASE_DETALLE = "{claseDetalle}";
@@ -94,16 +97,44 @@ public class ConfiguracionGoogleForms {
     }
 
     /**
-     * Carga la configuración desde la ruta definida en GOOGLE_FORMS_CONFIG o la ruta local por defecto.
+     * Carga la configuración pública incluida en el classpath y superpone el archivo local
+     * definido en {@code GOOGLE_FORMS_CONFIG} o {@code config/google-forms.local.properties} si existe.
      */
     public static ConfiguracionGoogleForms cargar() {
         return cargarDesde(resolverRutaConfig());
     }
 
     public static ConfiguracionGoogleForms cargarDesde(Path ruta) {
-        if (ruta == null || !Files.exists(ruta)) {
+        Path rutaEfectiva = ruta != null ? ruta : Path.of(RUTA_POR_DEFECTO);
+        Properties props = cargarDefaultsPublicos();
+        boolean hayDefaultsPublicos = !props.isEmpty();
+        boolean archivoLocalEncontrado = ruta != null && Files.exists(ruta);
+
+        if (archivoLocalEncontrado) {
+            Properties locales = new Properties();
+            try (InputStream in = Files.newInputStream(ruta);
+                 InputStreamReader reader = new InputStreamReader(in, StandardCharsets.UTF_8)) {
+                locales.load(reader);
+            } catch (IOException ex) {
+                throw new IllegalStateException("No se pudo leer el archivo de configuración " + ruta + ": " + ex.getMessage(), ex);
+            }
+            for (String clave : locales.stringPropertyNames()) {
+                String valorLocal = locales.getProperty(clave);
+                if (valorLocal == null || valorLocal.isBlank()) {
+                    continue;
+                }
+                String valorBase = props.getProperty(clave);
+                // Evita que un marcador REEMPLAZAR_... local oculte un valor público ya válido.
+                if (!esValorFaltante(valorBase) && esValorFaltante(valorLocal)) {
+                    continue;
+                }
+                props.setProperty(clave, valorLocal.trim());
+            }
+        }
+
+        if (!archivoLocalEncontrado && !hayDefaultsPublicos) {
             return new ConfiguracionGoogleForms(
-                    ruta != null ? ruta : Path.of(RUTA_POR_DEFECTO),
+                    rutaEfectiva,
                     false,
                     null,
                     null,
@@ -119,19 +150,11 @@ public class ConfiguracionGoogleForms {
             );
         }
 
-        Properties props = new Properties();
-        try (InputStream in = Files.newInputStream(ruta);
-             InputStreamReader reader = new InputStreamReader(in, StandardCharsets.UTF_8)) {
-            props.load(reader);
-        } catch (IOException ex) {
-            throw new IllegalStateException("No se pudo leer el archivo de configuración " + ruta + ": " + ex.getMessage(), ex);
-        }
-
         String credPath = props.getProperty("google.oauth.credentials.path", "config/google-oauth-credentials.local.json").trim();
         String tokenPath = props.getProperty("google.oauth.token.path", "config/google-oauth-token.local.json").trim();
 
         return new ConfiguracionGoogleForms(
-                ruta,
+                rutaEfectiva,
                 true,
                 props.getProperty("google.form.id"),
                 props.getProperty("google.form.url.plantilla"),
@@ -145,6 +168,20 @@ public class ConfiguracionGoogleForms {
                 Path.of(credPath),
                 Path.of(tokenPath)
         );
+    }
+
+    private static Properties cargarDefaultsPublicos() {
+        Properties props = new Properties();
+        try (InputStream in = ConfiguracionGoogleForms.class.getResourceAsStream(RECURSO_PUBLICO_POR_DEFECTO)) {
+            if (in != null) {
+                try (InputStreamReader reader = new InputStreamReader(in, StandardCharsets.UTF_8)) {
+                    props.load(reader);
+                }
+            }
+        } catch (IOException ex) {
+            throw new IllegalStateException("No se pudo leer la configuración pública por defecto de Google Forms: " + ex.getMessage(), ex);
+        }
+        return props;
     }
 
     public static Path resolverRutaConfig() {

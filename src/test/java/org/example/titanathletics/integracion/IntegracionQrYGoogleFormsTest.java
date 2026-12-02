@@ -46,6 +46,30 @@ class IntegracionQrYGoogleFormsTest {
     };
 
     @Test
+    void configuracionPublicaPorDefectoPermiteGenerarQrSinArchivoLocal(@TempDir Path tempDir) {
+        Path archivoInexistente = tempDir.resolve("no-existe.local.properties");
+        ConfiguracionGoogleForms config = ConfiguracionGoogleForms.cargarDesde(archivoInexistente);
+
+        assertTrue(config.isArchivoEncontrado(), "Debe cargar la configuración pública embebida en el classpath");
+        config.validarParaQr();
+        assertFalse(config.estaListaParaSincronizar(), "Sin OAuth ni questionIds locales no debe intentar sincronizar");
+
+        ClaseDeportiva clase = new ClaseDeportiva();
+        clase.setId(5L);
+        clase.setActividad("Boxeo Recreativo");
+        clase.setInstructor("Roberto Chávez");
+        clase.setFecha(LocalDate.of(2026, 12, 5));
+        clase.setHora(LocalTime.of(19, 0));
+        clase.setCupoMaximo(12);
+
+        String urlFormulario = config.construirUrlFormularioPrerrellenado(clase);
+        assertTrue(urlFormulario.startsWith("https://docs.google.com/forms/d/e/"));
+        assertTrue(urlFormulario.contains("entry.202772248=5"));
+        assertTrue(urlFormulario.contains("entry.1799551584="));
+        assertTrue(urlFormulario.contains("Boxeo%20Recreativo"));
+    }
+
+    @Test
     void codificarUrlFormularioYQuickChartConservaIdTildesEspaciosYAmperand() throws Exception {
         ConfiguracionGoogleForms config = new ConfiguracionGoogleForms(
                 Path.of("config/google-forms.local.properties"),

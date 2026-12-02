@@ -173,11 +173,15 @@ Google Forms utiliza **dos tipos distintos de identificadores** que no son inter
    - Descarga el archivo JSON generado y guárdalo en el proyecto como:
      `config/google-oauth-credentials.local.json`
 
-### Paso 4 — Configuración pública incluida y archivos locales opcionales (excluidos de Git)
+### Paso 4 — Configuración lista de fábrica (cero archivos locales requeridos)
 
-El proyecto incluye en el classpath [`src/main/resources/config/google-forms-publico.properties`](src/main/resources/config/google-forms-publico.properties) con el enlace público del Google Form de Titan Athletics (sin ningún secreto). Gracias a esto, **cualquier integrante del equipo puede clonar o hacer `git pull` y ver los códigos QR funcionando de inmediato** sin crear archivos manuales.
+El proyecto ya trae configurados en el classpath ([`src/main/resources/config/google-forms-publico.properties`](src/main/resources/config/google-forms-publico.properties)) tanto el **enlace público prerrellenado del Google Form** como el **feed CSV de solo lectura de la hoja de respuestas vinculada** (sin ningún secreto ni credenciales OAuth).
 
-Si además deseas habilitar en tu equipo la **sincronización automática de respuestas vía Google Forms API (OAuth)** o apuntar a otro formulario propio, copia [`config/google-forms.example.properties`](config/google-forms.example.properties) como `config/google-forms.local.properties` y completa los marcadores:
+Gracias a esto, **cualquier persona (compañeros o docente) puede clonar/actualizar el repositorio y ejecutar la aplicación directamente** y obtendrá de inmediato:
+- Códigos QR en vivo con QuickChart para todas las clases futuras disponibles.
+- Sincronización automática en tiempo real (cada 10 segundos y con el botón **Actualizar**) de reservas y altas de nuevos miembros enviados desde cualquier celular.
+
+*(Opcional)* Solo si deseas conectar la aplicación a otro Google Form propio o usar Google Forms API mediante OAuth en tu equipo, copia [`config/google-forms.example.properties`](config/google-forms.example.properties) como `config/google-forms.local.properties` y completa los marcadores:
 
 ```properties
 google.form.id=REEMPLAZAR_CON_FORM_ID_EDITABLE

@@ -22,7 +22,7 @@ import javafx.scene.image.ImageView;
 import javafx.stage.Window;
 import javafx.util.Duration;
 import org.example.titanathletics.integracion.ConfiguracionGoogleForms;
-import org.example.titanathletics.integracion.GoogleFormsApiClient;
+import org.example.titanathletics.integracion.FuenteRespuestasFormulario;
 import org.example.titanathletics.integracion.QuickChartQrClient;
 import org.example.titanathletics.model.ClaseDeportiva;
 import org.example.titanathletics.service.ClaseDeportivaService;
@@ -406,8 +406,8 @@ public class ClasesController {
             ConfiguracionGoogleForms config = ConfiguracionGoogleForms.cargar();
             if (config.estaListaParaSincronizar()) {
                 googleConfigurado = true;
-                GoogleFormsApiClient formsClient = new GoogleFormsApiClient(config);
-                resultadoSync = sincronizacionService.sincronizar(config.getFormId(), formsClient);
+                FuenteRespuestasFormulario fuente = config.crearFuenteRespuestas();
+                resultadoSync = sincronizacionService.sincronizar(config.getFormId(), fuente);
             } else {
                 try {
                     config.validarParaSincronizar();

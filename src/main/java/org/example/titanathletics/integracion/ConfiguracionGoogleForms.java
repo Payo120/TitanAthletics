@@ -29,6 +29,7 @@ public class ConfiguracionGoogleForms {
     private final boolean archivoEncontrado;
     private final String formId;
     private final String urlPlantilla;
+    private final String urlSheetsCsv;
     private final String questionIdClaseId;
     private final String questionIdClaseDetalle;
     private final String questionIdClaseOpcion;
@@ -54,6 +55,7 @@ public class ConfiguracionGoogleForms {
                 archivoEncontrado,
                 formId,
                 urlPlantilla,
+                null,
                 questionIdClaseId,
                 questionIdClaseDetalle,
                 null,
@@ -81,10 +83,45 @@ public class ConfiguracionGoogleForms {
             Path rutaCredencialesOAuth,
             Path rutaTokenOAuth
     ) {
+        this(
+                rutaArchivo,
+                archivoEncontrado,
+                formId,
+                urlPlantilla,
+                null,
+                questionIdClaseId,
+                questionIdClaseDetalle,
+                questionIdClaseOpcion,
+                questionIdNombreCompleto,
+                questionIdDocumento,
+                questionIdTelefono,
+                questionIdPlanMembresia,
+                rutaCredencialesOAuth,
+                rutaTokenOAuth
+        );
+    }
+
+    public ConfiguracionGoogleForms(
+            Path rutaArchivo,
+            boolean archivoEncontrado,
+            String formId,
+            String urlPlantilla,
+            String urlSheetsCsv,
+            String questionIdClaseId,
+            String questionIdClaseDetalle,
+            String questionIdClaseOpcion,
+            String questionIdNombreCompleto,
+            String questionIdDocumento,
+            String questionIdTelefono,
+            String questionIdPlanMembresia,
+            Path rutaCredencialesOAuth,
+            Path rutaTokenOAuth
+    ) {
         this.rutaArchivo = rutaArchivo;
         this.archivoEncontrado = archivoEncontrado;
         this.formId = limpiar(formId);
         this.urlPlantilla = limpiar(urlPlantilla);
+        this.urlSheetsCsv = limpiar(urlSheetsCsv);
         this.questionIdClaseId = limpiar(questionIdClaseId);
         this.questionIdClaseDetalle = limpiar(questionIdClaseDetalle);
         this.questionIdClaseOpcion = limpiar(questionIdClaseOpcion);
@@ -158,6 +195,7 @@ public class ConfiguracionGoogleForms {
                 true,
                 props.getProperty("google.form.id"),
                 props.getProperty("google.form.url.plantilla"),
+                props.getProperty("google.sheets.csv.url"),
                 props.getProperty("google.form.question.claseId"),
                 props.getProperty("google.form.question.claseDetalle"),
                 props.getProperty("google.form.question.claseOpcion"),
@@ -254,12 +292,39 @@ public class ConfiguracionGoogleForms {
         }
     }
 
-    public boolean estaListaParaSincronizar() {
+    public boolean estaListaParaSincronizarPorApi() {
         return archivoEncontrado
                 && !esValorFaltante(formId)
                 && !esValorFaltante(questionIdClaseId)
                 && rutaCredencialesOAuth != null
                 && Files.exists(rutaCredencialesOAuth);
+    }
+
+    public boolean estaListaParaSincronizarPorSheets() {
+        return archivoEncontrado
+                && !esValorFaltante(formId)
+                && !esValorFaltante(urlSheetsCsv)
+                && urlSheetsCsv.startsWith("https://");
+    }
+
+    public boolean estaListaParaSincronizar() {
+        return estaListaParaSincronizarPorApi() || estaListaParaSincronizarPorSheets();
+    }
+
+    /**
+     * Construye el cliente de lectura de respuestas activo:
+     * usa Google Forms API (OAuth) si el equipo configuró credenciales locales completas,
+     * o el lector público CSV de Google Sheets vinculado al formulario por defecto.
+     */
+    public FuenteRespuestasFormulario crearFuenteRespuestas() {
+        if (estaListaParaSincronizarPorApi()) {
+            return new GoogleFormsApiClient(this);
+        }
+        if (estaListaParaSincronizarPorSheets()) {
+            return new GoogleSheetsPublicoClient(urlSheetsCsv);
+        }
+        validarParaSincronizar();
+        return new GoogleFormsApiClient(this);
     }
 
     /**
@@ -339,6 +404,10 @@ public class ConfiguracionGoogleForms {
 
     public String getUrlPlantilla() {
         return urlPlantilla;
+    }
+
+    public String getUrlSheetsCsv() {
+        return urlSheetsCsv;
     }
 
     public String getQuestionIdClaseId() {

@@ -46,13 +46,15 @@ class IntegracionQrYGoogleFormsTest {
     };
 
     @Test
-    void configuracionPublicaPorDefectoPermiteGenerarQrSinArchivoLocal(@TempDir Path tempDir) {
+    void configuracionPublicaPorDefectoPermiteGenerarQrYSincronizarSinArchivoLocal(@TempDir Path tempDir) {
         Path archivoInexistente = tempDir.resolve("no-existe.local.properties");
         ConfiguracionGoogleForms config = ConfiguracionGoogleForms.cargarDesde(archivoInexistente);
 
         assertTrue(config.isArchivoEncontrado(), "Debe cargar la configuración pública embebida en el classpath");
         config.validarParaQr();
-        assertFalse(config.estaListaParaSincronizar(), "Sin OAuth ni questionIds locales no debe intentar sincronizar");
+        assertTrue(config.estaListaParaSincronizarPorSheets(), "Debe tener el feed público CSV de Google Sheets listo");
+        assertTrue(config.estaListaParaSincronizar(), "Debe poder sincronizar automáticamente sin archivo local ni OAuth");
+        assertTrue(config.crearFuenteRespuestas() instanceof GoogleSheetsPublicoClient);
 
         ClaseDeportiva clase = new ClaseDeportiva();
         clase.setId(5L);
@@ -67,6 +69,48 @@ class IntegracionQrYGoogleFormsTest {
         assertTrue(urlFormulario.contains("entry.202772248=5"));
         assertTrue(urlFormulario.contains("entry.1799551584="));
         assertTrue(urlFormulario.contains("Boxeo%20Recreativo"));
+    }
+
+    @Test
+    void googleSheetsPublicoClientParseaCsvRealYEsDeterminista() throws Exception {
+        String csv = """
+                "Marca temporal","Dirección de correo electrónico","ID de clase","Clase seleccionada","Clases disponibles en horario","Nombre completo","Documento de identificación","Teléfono","Plan de membresía"
+                "1/12/2026 20:23:49","atorresparodi@gmail.com","5","Boxeo Recreativo — Roberto Chávez · 05/12/2026 19:00 (12 cupos disp.)","8 | Boxeo Recreativo Vivo","Alessandro Torres Parodi ","1610310051002J","84449802","Plan Mensual"
+                "1/12/2026 20:27:09","rzahidbenjamin1@gmail.com","5","Boxeo Recreativo","8 | Boxeo Recreativo Vivo","Zahid Benjamin Reyes Lopez","001-030507-1049J","83867200","Plan Mensual"
+                """;
+
+        HttpServer servidor = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        servidor.createContext("/csv", exchange -> {
+            byte[] bytes = csv.getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().set("Content-Type", "text/csv; charset=utf-8");
+            exchange.sendResponseHeaders(200, bytes.length);
+            try (OutputStream out = exchange.getResponseBody()) {
+                out.write(bytes);
+            }
+        });
+        servidor.start();
+
+        try {
+            String url = "http://127.0.0.1:" + servidor.getAddress().getPort() + "/csv";
+            GoogleSheetsPublicoClient client = new GoogleSheetsPublicoClient(url, Duration.ofSeconds(5), Duration.ofSeconds(5));
+
+            List<RespuestaFormularioQr> primera = client.listarRespuestas("FORM-1");
+            List<RespuestaFormularioQr> segunda = client.listarRespuestas("FORM-1");
+
+            assertEquals(2, primera.size());
+            assertEquals("atorresparodi@gmail.com", primera.get(0).correoVerificado());
+            assertEquals("5", primera.get(0).claseIdTexto());
+            assertEquals("Alessandro Torres Parodi", primera.get(0).nombreCompleto());
+            assertEquals("1610310051002J", primera.get(0).documento());
+            assertEquals("84449802", primera.get(0).telefono());
+            assertEquals("Plan Mensual", primera.get(0).planMembresia());
+            assertNotNull(primera.get(0).instanteEnvio());
+            assertTrue(primera.get(0).responseId().startsWith("SHEET-"));
+            assertEquals(primera.get(0).responseId(), segunda.get(0).responseId(), "El responseId debe ser idéntico en consultas sucesivas");
+            assertFalse(primera.get(0).responseId().equals(primera.get(1).responseId()));
+        } finally {
+            servidor.stop(0);
+        }
     }
 
     @Test

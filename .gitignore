@@ -5,5 +5,7 @@ target/
 .DS_Store
 Thumbs.db
 config.local.properties
+config/*.local.properties
+config/*.local.json
 *.log
 *.pdf

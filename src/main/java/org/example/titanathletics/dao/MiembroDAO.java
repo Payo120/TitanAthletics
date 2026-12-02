@@ -48,6 +48,22 @@ public class MiembroDAO {
         return lista.isEmpty() ? null : lista.get(0);
     }
 
+    /**
+     * Busca todos los miembros cuyo correo coincida exactamente (sin distinguir mayúsculas ni espacios externos).
+     * Devuelve lista para detectar tanto ausencia como correos duplicados entre varios miembros.
+     */
+    public List<Miembro> buscarPorCorreoExacto(EntityManager em, String correo) {
+        if (correo == null || correo.isBlank()) {
+            return List.of();
+        }
+        return em.createQuery(
+                "SELECT m FROM Miembro m JOIN FETCH m.plan " +
+                        "WHERE LOWER(TRIM(COALESCE(m.correo, ''))) = :correo " +
+                        "ORDER BY m.id ASC",
+                Miembro.class
+        ).setParameter("correo", correo.trim().toLowerCase()).getResultList();
+    }
+
     public boolean existeDocumentoDuplicado(EntityManager em, String documento, Long excluirId) {
         String jpql = "SELECT COUNT(m) FROM Miembro m WHERE LOWER(m.documento) = :documento"
                 + (excluirId != null ? " AND m.id <> :excluirId" : "");

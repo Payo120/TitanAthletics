@@ -68,6 +68,16 @@
                     styleClass="btn-secondary" text="Ver todas"/>
         </HBox>
 
+        <HBox alignment="CENTER_LEFT" spacing="10.0">
+            <Button fx:id="btnMostrarQr" disable="true" mnemonicParsing="false" onAction="#mostrarQrParaReservar"
+                    styleClass="btn-primary" text="Mostrar QR para reservar"/>
+            <Button fx:id="btnActualizar" mnemonicParsing="false" onAction="#actualizar"
+                    styleClass="btn-navy" text="Actualizar"/>
+            <Label fx:id="lblEstadoSincronizacion" maxWidth="Infinity" styleClass="hint-label" wrapText="true"
+                   text="Seleccione una clase futura con cupo disponible para mostrar el QR o pulse Actualizar para procesar solicitudes."
+                   HBox.hgrow="ALWAYS"/>
+        </HBox>
+
         <TableView fx:id="tblClases" VBox.vgrow="ALWAYS">
             <columns>
                 <TableColumn fx:id="colActividad" minWidth="135.0" prefWidth="175.0" text="Actividad"/>

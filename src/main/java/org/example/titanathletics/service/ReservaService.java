@@ -60,70 +60,7 @@ public class ReservaService {
         EntityTransaction tx = em.getTransaction();
         try {
             tx.begin();
-
-            // Bloqueo pesimista sobre la clase para impedir que dos ventanas tomen el último cupo al mismo tiempo.
-            ClaseDeportiva clase = claseDAO.buscarPorIdConBloqueo(em, claseId);
-            if (clase == null) {
-                throw new ReglaNegocioException("La clase seleccionada ya no existe.");
-            }
-
-            Miembro miembro = miembroDAO.buscarPorId(em, miembroId);
-            if (miembro == null) {
-                throw new ReglaNegocioException("El miembro seleccionado ya no existe.");
-            }
-
-            if (clase.yaInicio(ahora)) {
-                throw new ReglaNegocioException("Solo se puede reservar antes del inicio de la clase.");
-            }
-
-            LocalDate hoy = ahora.toLocalDate();
-            if (!miembro.estaVigenteEn(hoy)) {
-                if (hoy.isBefore(miembro.getFechaInicio())) {
-                    throw new ReglaNegocioException(
-                            "La membresía del miembro todavía no está vigente (inicia el "
-                                    + miembro.getFechaInicio().format(FMT_FECHA) + ")."
-                    );
-                }
-                throw new ReglaNegocioException(
-                        "La membresía del miembro está vencida (finalizó el "
-                                + miembro.getFechaFin().format(FMT_FECHA) + ")."
-                );
-            }
-
-            if (!miembro.estaVigenteEn(clase.getFecha())) {
-                throw new ReglaNegocioException(
-                        "La membresía del miembro no cubre el día de la clase ("
-                                + clase.getFecha().format(FMT_FECHA) + ")."
-                );
-            }
-
-            Reserva existente = reservaDAO.buscarPorMiembroYClase(em, miembroId, claseId);
-            if (existente != null && existente.getEstado() == EstadoReserva.CONFIRMADA) {
-                throw new ReglaNegocioException("El miembro ya tiene una reserva confirmada para esta clase.");
-            }
-
-            long confirmadas = claseDAO.contarReservasConfirmadas(em, claseId);
-            if (confirmadas >= clase.getCupoMaximo()) {
-                throw new ReglaNegocioException("La clase ya está llena.");
-            }
-
-            Reserva resultado;
-            if (existente != null) {
-                // Reactivación tras cancelación: se conserva el mismo registro y se reinicia la asistencia.
-                existente.setEstado(EstadoReserva.CONFIRMADA);
-                existente.setAsistencia(EstadoAsistencia.PENDIENTE);
-                resultado = existente;
-            } else {
-                Reserva nueva = new Reserva();
-                nueva.setMiembro(miembro);
-                nueva.setClase(clase);
-                nueva.setFechaRegistro(ahora);
-                nueva.setEstado(EstadoReserva.CONFIRMADA);
-                nueva.setAsistencia(EstadoAsistencia.PENDIENTE);
-                em.persist(nueva);
-                resultado = nueva;
-            }
-
+            Reserva resultado = confirmarReservaEnTransaccion(em, miembroId, claseId, ahora);
             tx.commit();
             return resultado;
         } catch (ReglaNegocioException ex) {
@@ -135,6 +72,84 @@ public class ReservaService {
         } finally {
             em.close();
         }
+    }
+
+    /**
+     * Ejecuta todas las validaciones y el bloqueo pesimista de confirmación dentro de una
+     * transacción JPA ya iniciada por el llamador. Permite reutilizar exactamente las mismas
+     * reglas desde reservas manuales y desde la sincronización de solicitudes por QR.
+     */
+    public Reserva confirmarReservaEnTransaccion(EntityManager em, Long miembroId, Long claseId, LocalDateTime ahora) {
+        if (miembroId == null) {
+            throw new ReglaNegocioException("Debe seleccionar un miembro.");
+        }
+        if (claseId == null) {
+            throw new ReglaNegocioException("Debe seleccionar una clase deportiva.");
+        }
+
+        // Bloqueo pesimista sobre la clase para impedir que dos ventanas o solicitudes tomen el último cupo al mismo tiempo.
+        ClaseDeportiva clase = claseDAO.buscarPorIdConBloqueo(em, claseId);
+        if (clase == null) {
+            throw new ReglaNegocioException("La clase seleccionada ya no existe.");
+        }
+
+        Miembro miembro = miembroDAO.buscarPorId(em, miembroId);
+        if (miembro == null) {
+            throw new ReglaNegocioException("El miembro seleccionado ya no existe.");
+        }
+
+        if (clase.yaInicio(ahora)) {
+            throw new ReglaNegocioException("Solo se puede reservar antes del inicio de la clase.");
+        }
+
+        LocalDate hoy = ahora.toLocalDate();
+        if (!miembro.estaVigenteEn(hoy)) {
+            if (hoy.isBefore(miembro.getFechaInicio())) {
+                throw new ReglaNegocioException(
+                        "La membresía del miembro todavía no está vigente (inicia el "
+                                + miembro.getFechaInicio().format(FMT_FECHA) + ")."
+                );
+            }
+            throw new ReglaNegocioException(
+                    "La membresía del miembro está vencida (finalizó el "
+                            + miembro.getFechaFin().format(FMT_FECHA) + ")."
+            );
+        }
+
+        if (!miembro.estaVigenteEn(clase.getFecha())) {
+            throw new ReglaNegocioException(
+                    "La membresía del miembro no cubre el día de la clase ("
+                            + clase.getFecha().format(FMT_FECHA) + ")."
+            );
+        }
+
+        Reserva existente = reservaDAO.buscarPorMiembroYClase(em, miembroId, claseId);
+        if (existente != null && existente.getEstado() == EstadoReserva.CONFIRMADA) {
+            throw new ReglaNegocioException("El miembro ya tiene una reserva confirmada para esta clase.");
+        }
+
+        long confirmadas = claseDAO.contarReservasConfirmadas(em, claseId);
+        if (confirmadas >= clase.getCupoMaximo()) {
+            throw new ReglaNegocioException("La clase ya está llena.");
+        }
+
+        Reserva resultado;
+        if (existente != null) {
+            // Reactivación tras cancelación: se conserva el mismo registro y se reinicia la asistencia.
+            existente.setEstado(EstadoReserva.CONFIRMADA);
+            existente.setAsistencia(EstadoAsistencia.PENDIENTE);
+            resultado = existente;
+        } else {
+            Reserva nueva = new Reserva();
+            nueva.setMiembro(miembro);
+            nueva.setClase(clase);
+            nueva.setFechaRegistro(ahora);
+            nueva.setEstado(EstadoReserva.CONFIRMADA);
+            nueva.setAsistencia(EstadoAsistencia.PENDIENTE);
+            em.persist(nueva);
+            resultado = nueva;
+        }
+        return resultado;
     }
 
     public Reserva cancelarReserva(Long reservaId) {

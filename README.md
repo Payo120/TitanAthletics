@@ -115,17 +115,22 @@ mvn javafx:run
 
 El módulo **Clases Deportivas** integra dos servicios web externos publicados para que un miembro pueda solicitar una reserva desde su celular (incluso usando **datos móviles**, fuera del Wi-Fi de la laptop):
 
-1. **QuickChart QR Code API** (`https://quickchart.io/qr?text=...&size=300&format=png`): genera la imagen PNG del código QR de forma asíncrona desde JavaFX al pulsar **«Mostrar QR para reservar»** sobre una clase futura con cupo disponible.
-2. **Google Forms + Google Forms API (`forms.responses.list`)**: recibe las solicitudes con el correo verificado de Google del miembro y permite a recepción sincronizarlas al pulsar **«Actualizar»**, validando membresía, duplicados y cupo mediante la misma lógica transaccional de `ReservaService`.
+1. **QuickChart QR Code API** (`https://quickchart.io/qr?text=...&size=300&format=png`): genera la imagen PNG del código QR de forma asíncrona directamente en el panel en tiempo real de `clases-view.fxml` y en el visor ampliado **«Ampliar QR para reservar»**.
+2. **Google Forms + Google Forms API (`forms.responses.list`)**: recibe las solicitudes con el correo verificado de Google del miembro y sincroniza en **tiempo real cada 10 segundos** (o manualmente al pulsar **«Actualizar»**). Si el correo aún no está registrado en `miembro`, puede **dar de alta automáticamente al nuevo miembro y confirmar su reserva en la misma transacción**, validando plan, documento único, membresía, duplicados y cupo con `ReservaService`.
 
 ### Paso 1 — Crear y publicar un único Google Form
 
 Se usa **un solo formulario** para todas las clases:
 
 1. Crea un nuevo formulario en [Google Forms](https://forms.google.com/) (por ejemplo: *Titan Athletics — Solicitud de reserva de clase*).
-2. Agrega **dos campos de tipo «Respuesta corta»**:
-   - **ID de clase** (obligatorio) — recibirá el ID numérico de PostgreSQL de la clase.
-   - **Clase seleccionada** (obligatorio) — recibirá la descripción legible (`Actividad - dd/MM/yyyy HH:mm`).
+2. Agrega estos campos (todos opcionales salvo que desees obligar alguno manualmente):
+   - **ID de clase** (`Respuesta corta`) — prerrellenado con el ID numérico de PostgreSQL de la clase.
+   - **Clase seleccionada** (`Respuesta corta`) — prerrellenado con actividad, instructor, fecha, hora y cupos disponibles.
+   - **Clases disponibles en horario** (`Desplegable`) — lista de referencia de clases futuras con cupo (permite elegir una clase por su prefijo `<ID> | ...` si se abre sin QR).
+   - **Nombre completo** (`Respuesta corta`) — requerido automáticamente en Java si el correo aún no existe en `miembro`.
+   - **Documento de identificación** (`Respuesta corta`) — requerido automáticamente para alta de nuevo miembro (`UNIQUE` en `miembro.documento`).
+   - **Teléfono** (`Respuesta corta`) — opcional.
+   - **Plan de membresía** (`Desplegable`) — con los planes de `plan_membresia` (`Plan Semanal`, `Plan Mensual`, `Plan Trimestral`, `Pase Diario`).
 3. En la pestaña **Configuración**:
    - En **Respuestas -> Recopilar direcciones de correo electrónico**, selecciona **Verificadas** (esto obliga a iniciar sesión con Google y llena `respondentEmail` en la API).
    - **Permitir la edición de respuestas:** **Desactivado**.
@@ -177,6 +182,11 @@ google.form.id=REEMPLAZAR_CON_FORM_ID_EDITABLE
 google.form.url.plantilla=https://docs.google.com/forms/d/e/REEMPLAZAR_CON_ID_PUBLICO/viewform?usp=pp_url&entry.111111111={claseId}&entry.222222222={claseDetalle}
 google.form.question.claseId=REEMPLAZAR_CON_QUESTION_ID_CLASE_ID
 google.form.question.claseDetalle=REEMPLAZAR_CON_QUESTION_ID_CLASE_DETALLE
+google.form.question.claseOpcion=REEMPLAZAR_CON_QUESTION_ID_CLASE_OPCION
+google.form.question.nombreCompleto=REEMPLAZAR_CON_QUESTION_ID_NOMBRE
+google.form.question.documento=REEMPLAZAR_CON_QUESTION_ID_DOCUMENTO
+google.form.question.telefono=REEMPLAZAR_CON_QUESTION_ID_TELEFONO
+google.form.question.planMembresia=REEMPLAZAR_CON_QUESTION_ID_PLAN
 google.oauth.credentials.path=config/google-oauth-credentials.local.json
 google.oauth.token.path=config/google-oauth-token.local.json
 ```
@@ -240,7 +250,7 @@ titan-athletics/
     │   ├── model/         # Entidades JPA (incluye SolicitudReservaQr) y enums
     │   ├── dao/           # Consultas JPQL parametrizadas
     │   ├── database/      # JPAUtil (EntityManagerFactory único)
-    │   ├── integracion/   # QuickChartQrClient, GoogleOAuthDesktopClient y GoogleFormsApiClient
+    │   ├── integracion/   # HttpClientUtil, QuickChartQrClient, GoogleOAuthDesktopClient y GoogleFormsApiClient
     │   ├── service/       # Reglas de negocio, bloqueo pesimista y sincronización QR
     │   ├── controller/    # Controladores JavaFX y diálogo modal de QR
     │   └── report/        # DTOs y servicio JasperReports

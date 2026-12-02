@@ -201,12 +201,110 @@ class SincronizacionReservasQrPostgreSQLTest {
         assertEquals(0, res.getConfirmadas());
         assertEquals(4, res.getRechazadas());
         assertTrue(res.getDetallesRechazadas().stream().anyMatch(m -> m.contains("vencida")));
-        assertTrue(res.getDetallesRechazadas().stream().anyMatch(m -> m.contains("No existe un miembro registrado")));
+        assertTrue(res.getDetallesRechazadas().stream().anyMatch(m -> m.contains("Nombre completo")));
         assertTrue(res.getDetallesRechazadas().stream().anyMatch(m -> m.contains("varios miembros")));
         assertTrue(res.getDetallesRechazadas().stream().anyMatch(m -> m.contains("identificador de clase")));
 
         // Ningún cupo fue consumido
         assertEquals(2, buscarClasePorId(clase.getId()).getCupoDisponible());
+    }
+
+    @Test
+    void miembroNuevoSeRegistraYReservaEnUnaSolaTransaccionYBajaCupo() {
+        String sufijo = sufijoUnico();
+        String nombrePlan = "Plan Alta QR " + sufijo;
+        planService.crear(nombrePlan, 30, "Plan alta automática QR");
+        ClaseDeportiva clase = claseService.crear(
+                "Funcional Alta QR " + sufijo, "Carlos Méndez", LocalDate.now().plusDays(2), LocalTime.of(17, 0), 2
+        );
+
+        String correoNuevo = "nuevo.alta." + sufijo + "@gmail.com";
+        String docNuevo = "QR-ALTA-" + sufijo;
+        String formId = "FORM-ALTA-" + sufijo;
+        RespuestaFormularioQr solicitud = new RespuestaFormularioQr(
+                "RESP-ALTA-1-" + sufijo,
+                correoNuevo,
+                null, // clase elegida por desplegable de opciones en lugar de ID prerrellenado
+                null,
+                clase.getId() + " | Funcional Alta QR",
+                "Mario Torres Alta",
+                docNuevo,
+                "8777-1234",
+                nombrePlan,
+                Instant.now().minusSeconds(10)
+        );
+
+        ResultadoSincronizacionQr r1 = syncService.sincronizar(formId, id -> List.of(solicitud));
+        assertEquals(1, r1.getConfirmadas());
+        assertEquals(1, r1.getMiembrosCreados());
+        assertEquals(0, r1.getRechazadas());
+        assertTrue(r1.construirResumenBreve().contains("1 nuevo miembro registrado y 1 reserva confirmada"));
+
+        List<Miembro> creados = miembroService.buscar(docNuevo);
+        assertEquals(1, creados.size());
+        Miembro nuevo = creados.get(0);
+        assertEquals("Mario Torres Alta", nuevo.getNombreCompleto());
+        assertEquals(correoNuevo, nuevo.getCorreo());
+        assertEquals(LocalDate.now(), nuevo.getFechaInicio());
+        assertEquals(LocalDate.now().plusDays(29), nuevo.getFechaFin());
+
+        List<Reserva> reservas = reservaService.buscar(docNuevo, EstadoReserva.CONFIRMADA);
+        assertEquals(1, reservas.size());
+        assertEquals(clase.getId(), reservas.get(0).getClase().getId());
+        assertEquals(1, buscarClasePorId(clase.getId()).getCupoDisponible());
+
+        // Segundo «Actualizar» no vuelve a crear miembro ni reserva
+        ResultadoSincronizacionQr r2 = syncService.sincronizar(formId, id -> List.of(solicitud));
+        assertEquals(0, r2.getConfirmadas());
+        assertEquals(0, r2.getMiembrosCreados());
+        assertEquals(1, r2.getOmitidasYaProcesadas());
+        assertEquals(1, buscarClasePorId(clase.getId()).getCupoDisponible());
+    }
+
+    @Test
+    void miembroNuevoConClaseLlenaODocumentoDuplicadoHaceRollbackCompletoSinCrearHuerfano() {
+        String sufijo = sufijoUnico();
+        String nombrePlan = "Plan Rollback QR " + sufijo;
+        PlanMembresia plan = planService.crear(nombrePlan, 15, "Plan rollback");
+        Miembro yaInscrito = miembroService.crear(
+                "Inscrito Previo", "DOC-EXISTE-" + sufijo, null, "previo." + sufijo + "@gmail.com",
+                plan.getId(), LocalDate.now().minusDays(1)
+        );
+        ClaseDeportiva claseLlena = claseService.crear(
+                "Clase Llena Rollback " + sufijo, "Laura Espinoza", LocalDate.now().plusDays(2), LocalTime.of(18, 0), 1
+        );
+        reservaService.confirmarReserva(yaInscrito.getId(), claseLlena.getId());
+        ClaseDeportiva claseDisponible = claseService.crear(
+                "Clase Libre Rollback " + sufijo, "Laura Espinoza", LocalDate.now().plusDays(3), LocalTime.of(18, 0), 3
+        );
+
+        Instant base = Instant.now().minusSeconds(20);
+        String docNoDebeCrearse = "DOC-NO-HUERFANO-" + sufijo;
+        RespuestaFormularioQr reqClaseLlena = new RespuestaFormularioQr(
+                "RESP-RB1-" + sufijo, "huerfano." + sufijo + "@gmail.com",
+                String.valueOf(claseLlena.getId()), null, null,
+                "Persona Sin Cupo", docNoDebeCrearse, null, nombrePlan, base
+        );
+        RespuestaFormularioQr reqDocDuplicado = new RespuestaFormularioQr(
+                "RESP-RB2-" + sufijo, "otro.correo." + sufijo + "@gmail.com",
+                String.valueOf(claseDisponible.getId()), null, null,
+                "Otro Nombre", yaInscrito.getDocumento(), null, nombrePlan, base.plusSeconds(1)
+        );
+
+        String formId = "FORM-RB-" + sufijo;
+        ResultadoSincronizacionQr res = syncService.sincronizar(formId, id -> List.of(reqClaseLlena, reqDocDuplicado));
+
+        assertEquals(0, res.getConfirmadas());
+        assertEquals(0, res.getMiembrosCreados());
+        assertEquals(2, res.getRechazadas());
+        assertTrue(res.getDetallesRechazadas().stream().anyMatch(m -> m.contains("llena")));
+        assertTrue(res.getDetallesRechazadas().stream().anyMatch(m -> m.contains("documento")));
+
+        // Rollback completo: el miembro de la clase llena NO debe existir en la tabla miembro
+        assertEquals(0, miembroService.buscar(docNoDebeCrearse).size());
+        assertEquals(3, buscarClasePorId(claseDisponible.getId()).getCupoDisponible());
+        assertNotNull(solicitudDAO.buscarPorFormularioYRespuesta(formId, reqClaseLlena.responseId()));
+        assertNotNull(solicitudDAO.buscarPorFormularioYRespuesta(formId, reqDocDuplicado.responseId()));
     }
 
     @Test

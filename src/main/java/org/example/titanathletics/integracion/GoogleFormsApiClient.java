@@ -14,7 +14,9 @@ import java.time.Instant;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -30,6 +32,11 @@ public class GoogleFormsApiClient implements FuenteRespuestasFormulario {
     private final String baseUrl;
     private final String questionIdClaseId;
     private final String questionIdClaseDetalle;
+    private final String questionIdClaseOpcion;
+    private final String questionIdNombreCompleto;
+    private final String questionIdDocumento;
+    private final String questionIdTelefono;
+    private final String questionIdPlanMembresia;
     private final ProveedorToken proveedorToken;
     private final HttpClient httpClient;
     private final Duration timeoutSolicitud;
@@ -46,6 +53,11 @@ public class GoogleFormsApiClient implements FuenteRespuestasFormulario {
                 BASE_URL_POR_DEFECTO,
                 configuracion.getQuestionIdClaseId(),
                 configuracion.getQuestionIdClaseDetalle(),
+                configuracion.getQuestionIdClaseOpcion(),
+                configuracion.getQuestionIdNombreCompleto(),
+                configuracion.getQuestionIdDocumento(),
+                configuracion.getQuestionIdTelefono(),
+                configuracion.getQuestionIdPlanMembresia(),
                 crearProveedorOAuth(configuracion),
                 Duration.ofSeconds(10),
                 Duration.ofSeconds(20)
@@ -60,15 +72,45 @@ public class GoogleFormsApiClient implements FuenteRespuestasFormulario {
             Duration timeoutConexion,
             Duration timeoutSolicitud
     ) {
+        this(
+                baseUrl,
+                questionIdClaseId,
+                questionIdClaseDetalle,
+                null,
+                null,
+                null,
+                null,
+                null,
+                proveedorToken,
+                timeoutConexion,
+                timeoutSolicitud
+        );
+    }
+
+    public GoogleFormsApiClient(
+            String baseUrl,
+            String questionIdClaseId,
+            String questionIdClaseDetalle,
+            String questionIdClaseOpcion,
+            String questionIdNombreCompleto,
+            String questionIdDocumento,
+            String questionIdTelefono,
+            String questionIdPlanMembresia,
+            ProveedorToken proveedorToken,
+            Duration timeoutConexion,
+            Duration timeoutSolicitud
+    ) {
         this.baseUrl = baseUrl.endsWith("/") ? baseUrl.substring(0, baseUrl.length() - 1) : baseUrl;
-        this.questionIdClaseId = questionIdClaseId != null ? questionIdClaseId.trim() : "";
-        this.questionIdClaseDetalle = questionIdClaseDetalle != null ? questionIdClaseDetalle.trim() : "";
+        this.questionIdClaseId = limpiar(questionIdClaseId);
+        this.questionIdClaseDetalle = limpiar(questionIdClaseDetalle);
+        this.questionIdClaseOpcion = limpiar(questionIdClaseOpcion);
+        this.questionIdNombreCompleto = limpiar(questionIdNombreCompleto);
+        this.questionIdDocumento = limpiar(questionIdDocumento);
+        this.questionIdTelefono = limpiar(questionIdTelefono);
+        this.questionIdPlanMembresia = limpiar(questionIdPlanMembresia);
         this.proveedorToken = proveedorToken;
         this.timeoutSolicitud = timeoutSolicitud;
-        this.httpClient = HttpClient.newBuilder()
-                .connectTimeout(timeoutConexion)
-                .followRedirects(HttpClient.Redirect.NORMAL)
-                .build();
+        this.httpClient = HttpClientUtil.crearCliente(timeoutConexion);
         this.mapper = new ObjectMapper();
     }
 
@@ -92,11 +134,43 @@ public class GoogleFormsApiClient implements FuenteRespuestasFormulario {
 
     @Override
     public List<RespuestaFormularioQr> listarRespuestas(String formId) {
+        List<JsonNode> nodos = listarRespuestasJson(formId);
+        List<RespuestaFormularioQr> acumuladas = new ArrayList<>(nodos.size());
+        for (JsonNode item : nodos) {
+            RespuestaFormularioQr parsed = convertirRespuesta(item);
+            if (parsed != null) {
+                acumuladas.add(parsed);
+            }
+        }
+        return acumuladas;
+    }
+
+    /**
+     * Devuelve el mapa (questionId -> último valor textual observado) leyendo todas las respuestas
+     * del formulario. Útil para descubrir automáticamente los questionId reales desde una respuesta de prueba.
+     */
+    public Map<String, String> detectarValoresPorQuestionId(String formId) {
+        Map<String, String> mapa = new LinkedHashMap<>();
+        for (JsonNode item : listarRespuestasJson(formId)) {
+            JsonNode answers = item.path("answers");
+            if (answers.isObject()) {
+                answers.fields().forEachRemaining(entry -> {
+                    String val = extraerPrimerValorTexto(entry.getValue());
+                    if (val != null) {
+                        mapa.put(entry.getKey(), val);
+                    }
+                });
+            }
+        }
+        return mapa;
+    }
+
+    private List<JsonNode> listarRespuestasJson(String formId) {
         if (formId == null || formId.isBlank()) {
             throw new ErrorConexionGoogleFormsException("El identificador del Google Form (google.form.id) está vacío.");
         }
 
-        List<RespuestaFormularioQr> acumuladas = new ArrayList<>();
+        List<JsonNode> nodos = new ArrayList<>();
         Set<String> tokensVistos = new HashSet<>();
         String tokenAcceso = proveedorToken.obtenerToken();
         String pageToken = null;
@@ -118,10 +192,7 @@ public class GoogleFormsApiClient implements FuenteRespuestasFormulario {
             JsonNode lista = raiz.path("responses");
             if (lista.isArray()) {
                 for (JsonNode item : lista) {
-                    RespuestaFormularioQr parsed = convertirRespuesta(item);
-                    if (parsed != null) {
-                        acumuladas.add(parsed);
-                    }
+                    nodos.add(item);
                 }
             }
 
@@ -138,7 +209,7 @@ public class GoogleFormsApiClient implements FuenteRespuestasFormulario {
             }
         } while (pageToken != null);
 
-        return acumuladas;
+        return nodos;
     }
 
     private String construirUrlListado(String formId, String pageToken) {
@@ -224,17 +295,32 @@ public class GoogleFormsApiClient implements FuenteRespuestasFormulario {
         }
 
         JsonNode answers = item.path("answers");
-        String claseIdTexto = extraerValorPreguntaTexto(answers, questionIdClaseId);
-        String claseDetalleTexto = extraerValorPreguntaTexto(answers, questionIdClaseDetalle);
-
-        return new RespuestaFormularioQr(responseId, correo, claseIdTexto, claseDetalleTexto, instante);
+        return new RespuestaFormularioQr(
+                responseId,
+                correo,
+                extraerValorPreguntaTexto(answers, questionIdClaseId),
+                extraerValorPreguntaTexto(answers, questionIdClaseDetalle),
+                extraerValorPreguntaTexto(answers, questionIdClaseOpcion),
+                extraerValorPreguntaTexto(answers, questionIdNombreCompleto),
+                extraerValorPreguntaTexto(answers, questionIdDocumento),
+                extraerValorPreguntaTexto(answers, questionIdTelefono),
+                extraerValorPreguntaTexto(answers, questionIdPlanMembresia),
+                instante
+        );
     }
 
     private static String extraerValorPreguntaTexto(JsonNode answersNode, String questionId) {
-        if (answersNode == null || answersNode.isMissingNode() || questionId == null || questionId.isBlank()) {
+        if (answersNode == null || answersNode.isMissingNode() || questionId == null || questionId.isBlank()
+                || questionId.contains("REEMPLAZAR_")) {
             return null;
         }
-        JsonNode pregunta = answersNode.path(questionId);
+        return extraerPrimerValorTexto(answersNode.path(questionId));
+    }
+
+    private static String extraerPrimerValorTexto(JsonNode pregunta) {
+        if (pregunta == null || pregunta.isMissingNode() || pregunta.isNull()) {
+            return null;
+        }
         JsonNode arreglo = pregunta.path("textAnswers").path("answers");
         if (arreglo.isArray() && !arreglo.isEmpty()) {
             return textoONull(arreglo.get(0).path("value"));
@@ -259,5 +345,9 @@ public class GoogleFormsApiClient implements FuenteRespuestasFormulario {
         } catch (DateTimeParseException ex) {
             return null;
         }
+    }
+
+    private static String limpiar(String valor) {
+        return valor != null ? valor.trim() : "";
     }
 }

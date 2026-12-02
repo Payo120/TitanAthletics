@@ -41,6 +41,22 @@ public class PlanMembresiaDAO {
         return em.find(PlanMembresia.class, id);
     }
 
+    /**
+     * Busca un plan de membresía por nombre exacto (sin distinguir mayúsculas ni espacios externos).
+     */
+    public PlanMembresia buscarPorNombreExacto(EntityManager em, String nombre) {
+        if (nombre == null || nombre.isBlank()) {
+            return null;
+        }
+        List<PlanMembresia> lista = em.createQuery(
+                "SELECT p FROM PlanMembresia p " +
+                        "WHERE LOWER(TRIM(p.nombre)) = :nombre " +
+                        "ORDER BY p.id ASC",
+                PlanMembresia.class
+        ).setParameter("nombre", nombre.trim().toLowerCase()).getResultList();
+        return lista.isEmpty() ? null : lista.get(0);
+    }
+
     public boolean existeNombreDuplicado(EntityManager em, String nombre, Long excluirId) {
         String jpql = "SELECT COUNT(p) FROM PlanMembresia p WHERE LOWER(p.nombre) = :nombre"
                 + (excluirId != null ? " AND p.id <> :excluirId" : "");

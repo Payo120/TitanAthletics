@@ -30,10 +30,7 @@ public class QuickChartQrClient {
     public QuickChartQrClient(String baseUrl, Duration timeoutConexion, Duration timeoutSolicitud) {
         this.baseUrl = baseUrl.endsWith("/") ? baseUrl.substring(0, baseUrl.length() - 1) : baseUrl;
         this.timeoutSolicitud = timeoutSolicitud;
-        this.httpClient = HttpClient.newBuilder()
-                .connectTimeout(timeoutConexion)
-                .followRedirects(HttpClient.Redirect.NORMAL)
-                .build();
+        this.httpClient = HttpClientUtil.crearCliente(timeoutConexion);
     }
 
     /**

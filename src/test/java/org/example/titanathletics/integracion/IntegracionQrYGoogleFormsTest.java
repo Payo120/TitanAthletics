@@ -105,7 +105,7 @@ class IntegracionQrYGoogleFormsTest {
             Map<String, String> paramsFormulario = parsearQuery(uriEscaneada.getRawQuery());
             assertEquals("pp_url", paramsFormulario.get("usp"));
             assertEquals("42", paramsFormulario.get("entry.1001"));
-            assertEquals("Fuerza & Movilidad Física (Ñ) - 10/12/2026 18:30", paramsFormulario.get("entry.2002"));
+            assertEquals("Fuerza & Movilidad Física (Ñ) — Laura Espinoza · 10/12/2026 18:30 (10 cupos disp.)", paramsFormulario.get("entry.2002"));
         } finally {
             servidor.stop(0);
         }
@@ -210,6 +210,60 @@ class IntegracionQrYGoogleFormsTest {
             assertEquals("RESP-002", respuestas.get(1).responseId());
             assertEquals("andres.nunez@correo.com", respuestas.get(1).correoVerificado());
             assertEquals("15", respuestas.get(1).claseIdTexto());
+        } finally {
+            servidor.stop(0);
+        }
+    }
+
+    @Test
+    void googleFormsApiClientExtraeCamposDeMiembroNuevoYClaseOpcion() throws Exception {
+        HttpServer servidor = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        servidor.createContext("/v1/forms/FORM-MEM/responses", exchange -> {
+            String json = """
+                    {
+                      "responses": [
+                        {
+                          "responseId": "RESP-NEW-1",
+                          "createTime": "2026-12-01T19:00:00Z",
+                          "respondentEmail": "nuevo.miembro@gmail.com",
+                          "answers": {
+                            "qClaseOpt": { "textAnswers": { "answers": [ { "value": "6 | Spinning & Cardio Demo QR" } ] } },
+                            "qNombre": { "textAnswers": { "answers": [ { "value": "Lucía Méndez" } ] } },
+                            "qDoc": { "textAnswers": { "answers": [ { "value": "001-010100-0099X" } ] } },
+                            "qTel": { "textAnswers": { "answers": [ { "value": "8888-9999" } ] } },
+                            "qPlan": { "textAnswers": { "answers": [ { "value": "Plan Mensual" } ] } }
+                          }
+                        }
+                      ]
+                    }
+                    """;
+            byte[] bytes = json.getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().set("Content-Type", "application/json");
+            exchange.sendResponseHeaders(200, bytes.length);
+            try (OutputStream out = exchange.getResponseBody()) {
+                out.write(bytes);
+            }
+        });
+        servidor.start();
+
+        try {
+            GoogleFormsApiClient.ProveedorToken proveedor = new GoogleFormsApiClient.ProveedorToken() {
+                @Override public String obtenerToken() { return "tok"; }
+                @Override public String refrescarToken() { return "tok"; }
+            };
+            String baseUrl = "http://127.0.0.1:" + servidor.getAddress().getPort();
+            GoogleFormsApiClient client = new GoogleFormsApiClient(
+                    baseUrl, "qId", "qDet", "qClaseOpt", "qNombre", "qDoc", "qTel", "qPlan",
+                    proveedor, Duration.ofSeconds(5), Duration.ofSeconds(5)
+            );
+            List<RespuestaFormularioQr> res = client.listarRespuestas("FORM-MEM");
+            assertEquals(1, res.size());
+            RespuestaFormularioQr r = res.get(0);
+            assertEquals("6 | Spinning & Cardio Demo QR", r.claseOpcionTexto());
+            assertEquals("Lucía Méndez", r.nombreCompleto());
+            assertEquals("001-010100-0099X", r.documento());
+            assertEquals("8888-9999", r.telefono());
+            assertEquals("Plan Mensual", r.planMembresia());
         } finally {
             servidor.stop(0);
         }

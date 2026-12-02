@@ -9,6 +9,7 @@ import java.util.List;
 public class ResultadoSincronizacionQr {
 
     private final int confirmadas;
+    private final int miembrosCreados;
     private final int rechazadas;
     private final int omitidasYaProcesadas;
     private final List<String> detallesConfirmadas;
@@ -25,7 +26,22 @@ public class ResultadoSincronizacionQr {
             String errorTemporal,
             boolean omitidaPorConcurrencia
     ) {
+        this(confirmadas, 0, rechazadas, omitidasYaProcesadas,
+                detallesConfirmadas, detallesRechazadas, errorTemporal, omitidaPorConcurrencia);
+    }
+
+    public ResultadoSincronizacionQr(
+            int confirmadas,
+            int miembrosCreados,
+            int rechazadas,
+            int omitidasYaProcesadas,
+            List<String> detallesConfirmadas,
+            List<String> detallesRechazadas,
+            String errorTemporal,
+            boolean omitidaPorConcurrencia
+    ) {
         this.confirmadas = confirmadas;
+        this.miembrosCreados = miembrosCreados;
         this.rechazadas = rechazadas;
         this.omitidasYaProcesadas = omitidasYaProcesadas;
         this.detallesConfirmadas = detallesConfirmadas != null
@@ -39,15 +55,19 @@ public class ResultadoSincronizacionQr {
     }
 
     public static ResultadoSincronizacionQr conErrorTemporal(String mensaje) {
-        return new ResultadoSincronizacionQr(0, 0, 0, List.of(), List.of(), mensaje, false);
+        return new ResultadoSincronizacionQr(0, 0, 0, 0, List.of(), List.of(), mensaje, false);
     }
 
     public static ResultadoSincronizacionQr yaEnCurso() {
-        return new ResultadoSincronizacionQr(0, 0, 0, List.of(), List.of(), null, true);
+        return new ResultadoSincronizacionQr(0, 0, 0, 0, List.of(), List.of(), null, true);
     }
 
     public int getConfirmadas() {
         return confirmadas;
+    }
+
+    public int getMiembrosCreados() {
+        return miembrosCreados;
     }
 
     public int getRechazadas() {
@@ -83,8 +103,8 @@ public class ResultadoSincronizacionQr {
     }
 
     /**
-     * Genera un mensaje breve y claro para recepción (por ejemplo, "1 reserva confirmada" o
-     * "Solicitud rechazada: La clase ya está llena.").
+     * Genera un mensaje breve y claro para recepción (por ejemplo, "1 reserva confirmada",
+     * "1 nuevo miembro registrado y 1 reserva confirmada" o "Solicitud rechazada: ...").
      */
     public String construirResumenBreve() {
         if (omitidaPorConcurrencia) {
@@ -96,11 +116,13 @@ public class ResultadoSincronizacionQr {
         if (confirmadas == 0 && rechazadas == 0) {
             return "Sin solicitudes nuevas.";
         }
-        if (confirmadas == 1 && rechazadas == 0) {
-            return "1 reserva confirmada.";
-        }
-        if (confirmadas > 1 && rechazadas == 0) {
-            return confirmadas + " reservas confirmadas.";
+        String textoMiembros = miembrosCreados == 1
+                ? "1 nuevo miembro registrado y "
+                : (miembrosCreados > 1 ? miembrosCreados + " nuevos miembros registrados y " : "");
+
+        if (confirmadas > 0 && rechazadas == 0) {
+            String textoConf = confirmadas == 1 ? "1 reserva confirmada" : confirmadas + " reservas confirmadas";
+            return textoMiembros + textoConf + ".";
         }
         if (confirmadas == 0 && rechazadas == 1) {
             String motivo = !detallesRechazadas.isEmpty() ? detallesRechazadas.get(0) : "no cumplió las reglas.";
@@ -111,6 +133,6 @@ public class ResultadoSincronizacionQr {
         }
         String textoConf = confirmadas == 1 ? "1 reserva confirmada" : confirmadas + " reservas confirmadas";
         String textoRech = rechazadas == 1 ? "1 solicitud rechazada" : rechazadas + " solicitudes rechazadas";
-        return textoConf + " · " + textoRech + ".";
+        return textoMiembros + textoConf + " · " + textoRech + ".";
     }
 }

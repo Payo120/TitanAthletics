@@ -20,6 +20,7 @@ public class ConfiguracionGoogleForms {
     public static final String RUTA_POR_DEFECTO = "config/google-forms.local.properties";
     public static final String MARCADOR_CLASE_ID = "{claseId}";
     public static final String MARCADOR_CLASE_DETALLE = "{claseDetalle}";
+    public static final String MARCADOR_CLASE_OPCION = "{claseOpcion}";
 
     private final Path rutaArchivo;
     private final boolean archivoEncontrado;
@@ -27,6 +28,11 @@ public class ConfiguracionGoogleForms {
     private final String urlPlantilla;
     private final String questionIdClaseId;
     private final String questionIdClaseDetalle;
+    private final String questionIdClaseOpcion;
+    private final String questionIdNombreCompleto;
+    private final String questionIdDocumento;
+    private final String questionIdTelefono;
+    private final String questionIdPlanMembresia;
     private final Path rutaCredencialesOAuth;
     private final Path rutaTokenOAuth;
 
@@ -40,12 +46,49 @@ public class ConfiguracionGoogleForms {
             Path rutaCredencialesOAuth,
             Path rutaTokenOAuth
     ) {
+        this(
+                rutaArchivo,
+                archivoEncontrado,
+                formId,
+                urlPlantilla,
+                questionIdClaseId,
+                questionIdClaseDetalle,
+                null,
+                null,
+                null,
+                null,
+                null,
+                rutaCredencialesOAuth,
+                rutaTokenOAuth
+        );
+    }
+
+    public ConfiguracionGoogleForms(
+            Path rutaArchivo,
+            boolean archivoEncontrado,
+            String formId,
+            String urlPlantilla,
+            String questionIdClaseId,
+            String questionIdClaseDetalle,
+            String questionIdClaseOpcion,
+            String questionIdNombreCompleto,
+            String questionIdDocumento,
+            String questionIdTelefono,
+            String questionIdPlanMembresia,
+            Path rutaCredencialesOAuth,
+            Path rutaTokenOAuth
+    ) {
         this.rutaArchivo = rutaArchivo;
         this.archivoEncontrado = archivoEncontrado;
         this.formId = limpiar(formId);
         this.urlPlantilla = limpiar(urlPlantilla);
         this.questionIdClaseId = limpiar(questionIdClaseId);
         this.questionIdClaseDetalle = limpiar(questionIdClaseDetalle);
+        this.questionIdClaseOpcion = limpiar(questionIdClaseOpcion);
+        this.questionIdNombreCompleto = limpiar(questionIdNombreCompleto);
+        this.questionIdDocumento = limpiar(questionIdDocumento);
+        this.questionIdTelefono = limpiar(questionIdTelefono);
+        this.questionIdPlanMembresia = limpiar(questionIdPlanMembresia);
         this.rutaCredencialesOAuth = rutaCredencialesOAuth;
         this.rutaTokenOAuth = rutaTokenOAuth;
     }
@@ -54,8 +97,7 @@ public class ConfiguracionGoogleForms {
      * Carga la configuración desde la ruta definida en GOOGLE_FORMS_CONFIG o la ruta local por defecto.
      */
     public static ConfiguracionGoogleForms cargar() {
-        Path ruta = resolverRutaConfig();
-        return cargarDesde(ruta);
+        return cargarDesde(resolverRutaConfig());
     }
 
     public static ConfiguracionGoogleForms cargarDesde(Path ruta) {
@@ -63,6 +105,11 @@ public class ConfiguracionGoogleForms {
             return new ConfiguracionGoogleForms(
                     ruta != null ? ruta : Path.of(RUTA_POR_DEFECTO),
                     false,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
                     null,
                     null,
                     null,
@@ -90,6 +137,11 @@ public class ConfiguracionGoogleForms {
                 props.getProperty("google.form.url.plantilla"),
                 props.getProperty("google.form.question.claseId"),
                 props.getProperty("google.form.question.claseDetalle"),
+                props.getProperty("google.form.question.claseOpcion"),
+                props.getProperty("google.form.question.nombreCompleto"),
+                props.getProperty("google.form.question.documento"),
+                props.getProperty("google.form.question.telefono"),
+                props.getProperty("google.form.question.planMembresia"),
                 Path.of(credPath),
                 Path.of(tokenPath)
         );
@@ -174,14 +226,24 @@ public class ConfiguracionGoogleForms {
     }
 
     /**
-     * Construye la descripción legible de la clase (actividad, fecha y hora) para prerrellenar el formulario.
+     * Construye la descripción completa de la clase (actividad, instructor, fecha, hora y cupos)
+     * para mostrarla en el formulario prerrellenado y en la vista previa JavaFX.
      */
     public static String construirDescripcionClase(ClaseDeportiva clase) {
         if (clase == null) {
             throw new IllegalArgumentException("La clase deportiva es obligatoria.");
         }
         String actividad = clase.getActividad() != null ? clase.getActividad().trim() : "";
-        return actividad + " - " + clase.getFechaFormateada() + " " + clase.getHoraFormateada();
+        String instructor = clase.getInstructor() != null ? clase.getInstructor().trim() : "";
+        int disponibles = clase.getCupoDisponible();
+        String textoCupos = disponibles == 1 ? "1 cupo disp." : disponibles + " cupos disp.";
+        if (instructor.isBlank()) {
+            return actividad + " - " + clase.getFechaFormateada() + " " + clase.getHoraFormateada()
+                    + " (" + textoCupos + ")";
+        }
+        return actividad + " — " + instructor + " · "
+                + clase.getFechaFormateada() + " " + clase.getHoraFormateada()
+                + " (" + textoCupos + ")";
     }
 
     /**
@@ -195,9 +257,13 @@ public class ConfiguracionGoogleForms {
         }
         String idCodificado = codificarComponenteUrl(String.valueOf(clase.getId()));
         String detalleCodificado = codificarComponenteUrl(construirDescripcionClase(clase));
+        String opcionCodificada = codificarComponenteUrl(
+                clase.getId() + " | " + construirDescripcionClase(clase)
+        );
         return urlPlantilla
                 .replace(MARCADOR_CLASE_ID, idCodificado)
-                .replace(MARCADOR_CLASE_DETALLE, detalleCodificado);
+                .replace(MARCADOR_CLASE_DETALLE, detalleCodificado)
+                .replace(MARCADOR_CLASE_OPCION, opcionCodificada);
     }
 
     /**
@@ -215,7 +281,11 @@ public class ConfiguracionGoogleForms {
     }
 
     private static String limpiar(String valor) {
-        return valor != null ? valor.trim() : null;
+        if (valor == null) {
+            return null;
+        }
+        String t = valor.trim();
+        return t.isEmpty() || t.contains("REEMPLAZAR_") ? t : t;
     }
 
     public Path getRutaArchivo() {
@@ -240,6 +310,26 @@ public class ConfiguracionGoogleForms {
 
     public String getQuestionIdClaseDetalle() {
         return questionIdClaseDetalle;
+    }
+
+    public String getQuestionIdClaseOpcion() {
+        return questionIdClaseOpcion;
+    }
+
+    public String getQuestionIdNombreCompleto() {
+        return questionIdNombreCompleto;
+    }
+
+    public String getQuestionIdDocumento() {
+        return questionIdDocumento;
+    }
+
+    public String getQuestionIdTelefono() {
+        return questionIdTelefono;
+    }
+
+    public String getQuestionIdPlanMembresia() {
+        return questionIdPlanMembresia;
     }
 
     public Path getRutaCredencialesOAuth() {

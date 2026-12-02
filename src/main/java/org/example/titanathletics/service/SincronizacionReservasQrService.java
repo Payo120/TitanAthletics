@@ -3,17 +3,20 @@ package org.example.titanathletics.service;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityTransaction;
 import org.example.titanathletics.dao.MiembroDAO;
+import org.example.titanathletics.dao.PlanMembresiaDAO;
 import org.example.titanathletics.dao.SolicitudReservaQrDAO;
 import org.example.titanathletics.database.JPAUtil;
 import org.example.titanathletics.integracion.ErrorConexionGoogleFormsException;
 import org.example.titanathletics.integracion.FuenteRespuestasFormulario;
 import org.example.titanathletics.integracion.RespuestaFormularioQr;
 import org.example.titanathletics.model.Miembro;
+import org.example.titanathletics.model.PlanMembresia;
 import org.example.titanathletics.model.Reserva;
 import org.example.titanathletics.model.ResultadoSolicitudQr;
 import org.example.titanathletics.model.SolicitudReservaQr;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -23,10 +26,12 @@ import java.util.concurrent.atomic.AtomicBoolean;
 /**
  * Procesa las solicitudes enviadas desde Google Forms (QR) hacia reservas reales en PostgreSQL:
  * - Ordena las solicitudes por orden de envío (createTime / lastSubmittedTime).
- * - Identifica un único miembro por correo verificado (respondentEmail) y valida la clase en PostgreSQL.
- * - Reutiliza {@link ReservaService#confirmarReservaEnTransaccion} dentro de la misma transacción
- *   en que guarda {@link SolicitudReservaQr} con restricción única (form_id, response_id).
- * - Distingue rechazos definitivos (persistidos para no reprocesarlos) de fallos temporales (reintentables).
+ * - Identifica al miembro por correo verificado (respondentEmail); si aún no está registrado y el envío
+ *   incluye Nombre completo, Documento único y Plan de membresía válido, da de alta el miembro nuevo
+ *   y confirma su reserva dentro de la misma transacción JPA.
+ * - Reutiliza {@link ReservaService#confirmarReservaEnTransaccion} junto al registro único en
+ *   {@link SolicitudReservaQr} (form_id, response_id).
+ * - Distingue rechazos definitivos (persistidos tras rollback completo) de fallos temporales (reintentables).
  */
 public class SincronizacionReservasQrService {
 
@@ -43,10 +48,11 @@ public class SincronizacionReservasQrService {
     private final AtomicBoolean sincronizando = new AtomicBoolean(false);
     private final ReservaService reservaService;
     private final MiembroDAO miembroDAO;
+    private final PlanMembresiaDAO planDAO;
     private final SolicitudReservaQrDAO solicitudDAO;
 
     public SincronizacionReservasQrService() {
-        this(new ReservaService(), new MiembroDAO(), new SolicitudReservaQrDAO());
+        this(new ReservaService(), new MiembroDAO(), new PlanMembresiaDAO(), new SolicitudReservaQrDAO());
     }
 
     public SincronizacionReservasQrService(
@@ -54,8 +60,18 @@ public class SincronizacionReservasQrService {
             MiembroDAO miembroDAO,
             SolicitudReservaQrDAO solicitudDAO
     ) {
+        this(reservaService, miembroDAO, new PlanMembresiaDAO(), solicitudDAO);
+    }
+
+    public SincronizacionReservasQrService(
+            ReservaService reservaService,
+            MiembroDAO miembroDAO,
+            PlanMembresiaDAO planDAO,
+            SolicitudReservaQrDAO solicitudDAO
+    ) {
         this.reservaService = reservaService;
         this.miembroDAO = miembroDAO;
+        this.planDAO = planDAO;
         this.solicitudDAO = solicitudDAO;
     }
 
@@ -84,7 +100,7 @@ public class SincronizacionReservasQrService {
             }
 
             if (respuestas == null || respuestas.isEmpty()) {
-                return new ResultadoSincronizacionQr(0, 0, 0, List.of(), List.of(), null, false);
+                return new ResultadoSincronizacionQr(0, 0, 0, 0, List.of(), List.of(), null, false);
             }
 
             List<RespuestaFormularioQr> ordenadas = respuestas.stream()
@@ -93,6 +109,7 @@ public class SincronizacionReservasQrService {
                     .toList();
 
             int confirmadas = 0;
+            int miembrosCreados = 0;
             int rechazadas = 0;
             int omitidas = 0;
             List<String> detallesConfirmadas = new ArrayList<>();
@@ -103,6 +120,9 @@ public class SincronizacionReservasQrService {
                 switch (resultado.tipo()) {
                     case CONFIRMADA -> {
                         confirmadas++;
+                        if (resultado.nuevoMiembroCreado()) {
+                            miembrosCreados++;
+                        }
                         detallesConfirmadas.add(resultado.mensaje());
                     }
                     case RECHAZADA -> {
@@ -113,6 +133,7 @@ public class SincronizacionReservasQrService {
                     case ERROR_TEMPORAL -> {
                         return new ResultadoSincronizacionQr(
                                 confirmadas,
+                                miembrosCreados,
                                 rechazadas,
                                 omitidas,
                                 detallesConfirmadas,
@@ -126,6 +147,7 @@ public class SincronizacionReservasQrService {
 
             return new ResultadoSincronizacionQr(
                     confirmadas,
+                    miembrosCreados,
                     rechazadas,
                     omitidas,
                     detallesConfirmadas,
@@ -145,8 +167,9 @@ public class SincronizacionReservasQrService {
     ) {
         String responseId = respuesta.responseId().trim();
         String correo = respuesta.correoVerificado() != null ? respuesta.correoVerificado().trim() : null;
-        Long claseId = parsearClaseIdPositivo(respuesta.claseIdTexto());
-        Miembro miembroResuelto = null;
+        Long claseId = resolverClaseId(respuesta.claseIdTexto(), respuesta.claseOpcionTexto());
+        Miembro miembroExistente = null;
+        boolean nuevoMiembroCreado = false;
 
         EntityManager em = JPAUtil.getEntityManager();
         EntityTransaction tx = em.getTransaction();
@@ -155,7 +178,7 @@ public class SincronizacionReservasQrService {
 
             if (solicitudDAO.existePorFormularioYRespuesta(em, formId, responseId)) {
                 tx.commit();
-                return new ResultadoUnitario(TipoUnitario.OMITIDA, null);
+                return new ResultadoUnitario(TipoUnitario.OMITIDA, false, null);
             }
 
             if (correo == null || correo.isBlank()) {
@@ -163,15 +186,20 @@ public class SincronizacionReservasQrService {
             }
 
             List<Miembro> coincidencias = miembroDAO.buscarPorCorreoExacto(em, correo);
-            if (coincidencias.isEmpty()) {
-                throw new ReglaNegocioException("No existe un miembro registrado con el correo " + correo + ".");
-            }
             if (coincidencias.size() > 1) {
                 throw new ReglaNegocioException(
                         "El correo " + correo + " coincide con varios miembros (" + coincidencias.size() + "). Corrija el duplicado en Miembros."
                 );
             }
-            miembroResuelto = coincidencias.get(0);
+
+            Miembro miembroObjetivo;
+            if (coincidencias.size() == 1) {
+                miembroExistente = coincidencias.get(0);
+                miembroObjetivo = miembroExistente;
+            } else {
+                miembroObjetivo = crearNuevoMiembroEnTransaccion(em, correo, respuesta, ahora.toLocalDate());
+                nuevoMiembroCreado = true;
+            }
 
             if (claseId == null) {
                 throw new ReglaNegocioException("El identificador de clase enviado en el formulario no es válido.");
@@ -181,13 +209,15 @@ public class SincronizacionReservasQrService {
             // dentro de esta misma transacción compartida.
             Reserva reservaConfirmada = reservaService.confirmarReservaEnTransaccion(
                     em,
-                    miembroResuelto.getId(),
+                    miembroObjetivo.getId(),
                     claseId,
                     ahora
             );
             em.flush();
 
-            String descripcionConfirmada = miembroResuelto.getNombreCompleto()
+            String etiquetaNuevo = nuevoMiembroCreado ? " [Nuevo miembro]" : "";
+            String descripcionConfirmada = miembroObjetivo.getNombreCompleto()
+                    + etiquetaNuevo
                     + " -> " + reservaConfirmada.getClase().getActividad()
                     + " (" + reservaConfirmada.getClase().getFechaFormateada()
                     + " " + reservaConfirmada.getClase().getHoraFormateada() + ")";
@@ -197,7 +227,7 @@ public class SincronizacionReservasQrService {
                     responseId,
                     correo,
                     claseId,
-                    miembroResuelto,
+                    miembroObjetivo,
                     reservaConfirmada,
                     respuesta.getFechaEnvioLocal(),
                     ahora,
@@ -207,40 +237,44 @@ public class SincronizacionReservasQrService {
             em.persist(registro);
 
             tx.commit();
-            return new ResultadoUnitario(TipoUnitario.CONFIRMADA, descripcionConfirmada);
+            return new ResultadoUnitario(TipoUnitario.CONFIRMADA, nuevoMiembroCreado, descripcionConfirmada);
         } catch (ReglaNegocioException ex) {
             JPAUtil.rollbackSeguro(tx);
             em.close();
             em = null;
             try {
+                // Si era un miembro nuevo, el rollback lo revirtió; no asociar su ID inexistente en la auditoría.
+                Long miembroExistenteId = miembroExistente != null ? miembroExistente.getId() : null;
                 boolean registrada = registrarRechazoDefinitivo(
                         formId,
                         responseId,
                         correo,
                         claseId,
-                        miembroResuelto != null ? miembroResuelto.getId() : null,
+                        miembroExistenteId,
                         respuesta.getFechaEnvioLocal(),
                         ahora,
                         ex.getMessage()
                 );
                 if (!registrada) {
-                    return new ResultadoUnitario(TipoUnitario.OMITIDA, null);
+                    return new ResultadoUnitario(TipoUnitario.OMITIDA, false, null);
                 }
             } catch (RuntimeException dbEx) {
                 return new ResultadoUnitario(
                         TipoUnitario.ERROR_TEMPORAL,
+                        false,
                         "Error temporal de base de datos al registrar el rechazo: " + dbEx.getMessage()
                 );
             }
             String prefijo = correo != null && !correo.isBlank() ? correo + ": " : "";
-            return new ResultadoUnitario(TipoUnitario.RECHAZADA, prefijo + ex.getMessage());
+            return new ResultadoUnitario(TipoUnitario.RECHAZADA, false, prefijo + ex.getMessage());
         } catch (RuntimeException ex) {
             JPAUtil.rollbackSeguro(tx);
             if (esViolacionUnicaSolicitud(ex)) {
-                return new ResultadoUnitario(TipoUnitario.OMITIDA, null);
+                return new ResultadoUnitario(TipoUnitario.OMITIDA, false, null);
             }
             return new ResultadoUnitario(
                     TipoUnitario.ERROR_TEMPORAL,
+                    false,
                     "Error temporal de base de datos al procesar solicitudes: " + ex.getMessage()
             );
         } finally {
@@ -248,6 +282,66 @@ public class SincronizacionReservasQrService {
                 em.close();
             }
         }
+    }
+
+    private Miembro crearNuevoMiembroEnTransaccion(
+            EntityManager em,
+            String correo,
+            RespuestaFormularioQr respuesta,
+            LocalDate fechaInicio
+    ) {
+        String nombre = limpiarTexto(respuesta.nombreCompleto());
+        String documento = limpiarTexto(respuesta.documento());
+        String planNombre = limpiarTexto(respuesta.planMembresia());
+
+        if (nombre == null && documento == null && planNombre == null) {
+            throw new ReglaNegocioException(
+                    "No existe un miembro registrado con el correo " + correo
+                            + ". Complete Nombre completo, Documento de identificación y Plan de membresía para darle de alta."
+            );
+        }
+        if (nombre == null) {
+            throw new ReglaNegocioException(
+                    "Falta el Nombre completo para registrar al nuevo miembro (" + correo + ")."
+            );
+        }
+        if (documento == null) {
+            throw new ReglaNegocioException(
+                    "Falta el Documento de identificación para registrar al nuevo miembro (" + correo + ")."
+            );
+        }
+        if (planNombre == null) {
+            throw new ReglaNegocioException(
+                    "Falta seleccionar el Plan de membresía para registrar al nuevo miembro (" + correo + ")."
+            );
+        }
+
+        if (miembroDAO.existeDocumentoDuplicado(em, documento, null)) {
+            throw new ReglaNegocioException(
+                    "Ya existe un miembro registrado con el documento " + documento
+                            + " asociado a otro correo."
+            );
+        }
+
+        PlanMembresia plan = planDAO.buscarPorNombreExacto(em, planNombre);
+        if (plan == null) {
+            throw new ReglaNegocioException(
+                    "El plan de membresía \"" + planNombre + "\" no existe en Titan Athletics."
+            );
+        }
+
+        Miembro nuevo = new Miembro();
+        nuevo.setNombreCompleto(recortar(nombre, 120));
+        nuevo.setDocumento(recortar(documento, 40));
+        nuevo.setTelefono(recortar(limpiarTexto(respuesta.telefono()), 25));
+        nuevo.setCorreo(recortar(correo, 120));
+        nuevo.setPlan(plan);
+        nuevo.setFechaInicio(fechaInicio);
+        nuevo.setFechaFin(MiembroService.calcularFechaFin(fechaInicio, plan.getDuracionDias()));
+
+        em.persist(nuevo);
+        em.flush();
+        return nuevo;
     }
 
     private boolean registrarRechazoDefinitivo(
@@ -321,12 +415,26 @@ public class SincronizacionReservasQrService {
         return s;
     }
 
-    private static Long parsearClaseIdPositivo(String texto) {
-        if (texto == null || texto.isBlank()) {
-            return null;
+    static Long resolverClaseId(String claseIdTexto, String claseOpcionTexto) {
+        if (claseIdTexto != null && !claseIdTexto.isBlank()) {
+            return parsearLongPositivo(claseIdTexto.trim());
         }
+        if (claseOpcionTexto != null && !claseOpcionTexto.isBlank()) {
+            String limpio = claseOpcionTexto.trim();
+            int fin = 0;
+            while (fin < limpio.length() && Character.isDigit(limpio.charAt(fin))) {
+                fin++;
+            }
+            if (fin > 0) {
+                return parsearLongPositivo(limpio.substring(0, fin));
+            }
+        }
+        return null;
+    }
+
+    private static Long parsearLongPositivo(String texto) {
         try {
-            long id = Long.parseLong(texto.trim());
+            long id = Long.parseLong(texto);
             return id > 0 ? id : null;
         } catch (NumberFormatException ex) {
             return null;
@@ -349,6 +457,14 @@ public class SincronizacionReservasQrService {
         return false;
     }
 
+    private static String limpiarTexto(String texto) {
+        if (texto == null) {
+            return null;
+        }
+        String t = texto.trim();
+        return t.isEmpty() ? null : t;
+    }
+
     private static String recortar(String texto, int max) {
         if (texto == null) {
             return null;
@@ -364,6 +480,6 @@ public class SincronizacionReservasQrService {
         ERROR_TEMPORAL
     }
 
-    private record ResultadoUnitario(TipoUnitario tipo, String mensaje) {
+    private record ResultadoUnitario(TipoUnitario tipo, boolean nuevoMiembroCreado, String mensaje) {
     }
 }

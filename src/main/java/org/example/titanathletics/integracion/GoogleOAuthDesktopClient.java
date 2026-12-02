@@ -57,7 +57,7 @@ public class GoogleOAuthDesktopClient {
         this(
                 rutaCredenciales,
                 rutaToken,
-                HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build(),
+                HttpClientUtil.crearCliente(Duration.ofSeconds(10)),
                 GoogleOAuthDesktopClient::abrirNavegadorSistema,
                 Duration.ofMinutes(3)
         );

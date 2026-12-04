@@ -19,12 +19,12 @@
         <Label fx:id="lblModoFormulario" styleClass="section-title" text="Registrar nuevo plan"/>
 
         <VBox spacing="4.0">
-            <Label styleClass="field-label" text="Nombre del plan *"/>
+            <Label styleClass="field-label" text="Nombre del plan"/>
             <TextField fx:id="txtNombre" promptText="Ej. Plan Mensual"/>
         </VBox>
 
         <VBox spacing="4.0">
-            <Label styleClass="field-label" text="Duración en días *"/>
+            <Label styleClass="field-label" text="Duración en días"/>
             <TextField fx:id="txtDuracion" promptText="Ej. 30"/>
             <Label styleClass="hint-label" wrapText="true"
                    text="Editar la duración no modifica las vigencias ya guardadas de los miembros."/>

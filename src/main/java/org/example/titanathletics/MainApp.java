@@ -5,6 +5,7 @@ import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
+import org.example.titanathletics.controller.TemaUtil;
 import org.example.titanathletics.database.JPAUtil;
 
 import java.net.URL;
@@ -29,6 +30,7 @@ public class MainApp extends Application {
         if (cssUrl != null) {
             scene.getStylesheets().add(cssUrl.toExternalForm());
         }
+        TemaUtil.aplicarTema(scene);
 
         stage.setTitle("Titan Athletics — Gestión de Membresías, Clases y Asistencia");
         stage.setMinWidth(1120);

@@ -21,7 +21,6 @@ import org.example.titanathletics.integracion.QuickChartQrClient;
 import org.example.titanathletics.model.ClaseDeportiva;
 
 import java.io.ByteArrayInputStream;
-import java.net.URL;
 
 /**
  * Ventana modal de JavaFX que carga de forma asíncrona el código QR desde QuickChart
@@ -79,7 +78,7 @@ public final class DialogoQrReserva {
         indicadorCarga.setPrefSize(48, 48);
 
         Label lblEstadoQr = new Label("Generando código QR con QuickChart...");
-        lblEstadoQr.getStyleClass().add("hint-label");
+        lblEstadoQr.getStyleClass().add("qr-placeholder-label");
         lblEstadoQr.setWrapText(true);
         lblEstadoQr.setAlignment(Pos.CENTER);
 
@@ -161,13 +160,10 @@ public final class DialogoQrReserva {
         VBox raiz = new VBox(14, lblTitulo, lblHorario, lblCupos, contenedorQr, lblInstruccion, barraBotones);
         raiz.setAlignment(Pos.CENTER);
         raiz.setPadding(new Insets(22, 26, 22, 26));
-        raiz.setStyle("-fx-background-color: #F4F7FA;");
+        raiz.getStyleClass().add("dialog-surface");
 
         Scene scene = new Scene(raiz);
-        URL cssUrl = DialogoQrReserva.class.getResource("/css/estilos.css");
-        if (cssUrl != null) {
-            scene.getStylesheets().add(cssUrl.toExternalForm());
-        }
+        TemaUtil.aplicarTema(scene);
         stage.setScene(scene);
 
         stage.setOnShown(e -> cargarQrAsync.run());

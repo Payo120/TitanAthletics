@@ -5,6 +5,7 @@ import javafx.fxml.FXMLLoader;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.ToggleButton;
 import javafx.scene.layout.StackPane;
 
 import java.net.URL;
@@ -23,6 +24,7 @@ public class MainController {
     @FXML private Button btnReportes;
     @FXML private Label lblTituloModulo;
     @FXML private Label lblSubtituloModulo;
+    @FXML private ToggleButton btnTema;
     @FXML private StackPane contenedorPrincipal;
 
     private List<Button> botonesNavegacion;
@@ -32,7 +34,22 @@ public class MainController {
         botonesNavegacion = List.of(
                 btnPlanes, btnMiembros, btnClases, btnReservas, btnAsistencia, btnReportes
         );
+        sincronizarBotonTema(TemaUtil.esModoOscuro());
         mostrarPlanes();
+    }
+
+    @FXML
+    public void alternarTema() {
+        boolean oscuro = TemaUtil.alternar(btnTema != null ? btnTema.getScene() : null);
+        sincronizarBotonTema(oscuro);
+    }
+
+    private void sincronizarBotonTema(boolean oscuro) {
+        if (btnTema == null) {
+            return;
+        }
+        btnTema.setSelected(oscuro);
+        btnTema.setText(oscuro ? "Modo claro" : "Modo oscuro");
     }
 
     @FXML

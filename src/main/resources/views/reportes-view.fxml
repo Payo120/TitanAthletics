@@ -25,9 +25,11 @@
 
             <Region HBox.hgrow="ALWAYS"/>
 
-            <Button fx:id="btnConsultar" mnemonicParsing="false" onAction="#consultar"
+            <Button fx:id="btnConsultar" minWidth="-Infinity" mnemonicParsing="false" onAction="#consultar"
                     styleClass="btn-primary" text="Consultar resultados"/>
-            <Button fx:id="btnExportarPdf" mnemonicParsing="false" onAction="#exportarPdf"
+            <Button fx:id="btnVistaPrevia" minWidth="-Infinity" mnemonicParsing="false" onAction="#vistaPrevia"
+                    styleClass="btn-secondary" text="Vista previa"/>
+            <Button fx:id="btnExportarPdf" minWidth="-Infinity" mnemonicParsing="false" onAction="#exportarPdf"
                     styleClass="btn-navy" text="Exportar a PDF"/>
         </HBox>
 
@@ -70,7 +72,7 @@
 
         <Label fx:id="lblAvisoFiltros" managed="false" maxWidth="Infinity" styleClass="warning-banner" visible="false"
                wrapText="true"
-               text="Los filtros cambiaron. Presione 'Consultar resultados' para actualizar la tabla antes de exportar a PDF."/>
+               text="Los filtros cambiaron. Presione 'Consultar resultados' para actualizar la tabla antes de previsualizar o exportar a PDF."/>
     </VBox>
 
     <!-- Tarjeta inferior: resumen y tabla de resultados -->

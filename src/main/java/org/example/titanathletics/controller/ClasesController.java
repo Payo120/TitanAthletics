@@ -109,15 +109,13 @@ public class ClasesController {
             @Override
             protected void updateItem(Number item, boolean empty) {
                 super.updateItem(item, empty);
+                getStyleClass().removeAll("estado-ok", "estado-danger");
                 if (empty || item == null) {
                     setText(null);
-                    setStyle("");
                 } else {
                     int disp = item.intValue();
                     setText(disp == 0 ? "0 (Llena)" : String.valueOf(disp));
-                    setStyle(disp == 0
-                            ? "-fx-text-fill: #DC2626; -fx-font-weight: bold;"
-                            : "-fx-text-fill: #15803D; -fx-font-weight: bold;");
+                    getStyleClass().add(disp == 0 ? "estado-danger" : "estado-ok");
                 }
             }
         });

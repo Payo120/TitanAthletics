@@ -13,6 +13,7 @@ import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
 import javafx.stage.Window;
 import javafx.util.StringConverter;
+import net.sf.jasperreports.engine.JasperPrint;
 import org.example.titanathletics.model.ClaseDeportiva;
 import org.example.titanathletics.model.PlanMembresia;
 import org.example.titanathletics.report.FilaAsistencia;
@@ -153,14 +154,26 @@ public class ReportesController {
     }
 
     @FXML
+    public void vistaPrevia() {
+        if (!validarResultadosActualizados("previsualizar")) {
+            return;
+        }
+
+        try {
+            JasperPrint jasperPrint = reporteService.construirJasperPrint(resultadoActual);
+            Window ventana = tblResultados.getScene() != null ? tblResultados.getScene().getWindow() : null;
+            DialogoVistaPreviaReporte.mostrar(ventana, resultadoActual, jasperPrint, this::exportarPdf);
+        } catch (ReglaNegocioException ex) {
+            AlertaUtil.mostrarError("Error en vista previa", ex.getMessage());
+        } catch (Exception ex) {
+            AlertaUtil.mostrarError("Error en vista previa", AlertaUtil.resumirErrorConexion(ex));
+        }
+    }
+
+    @FXML
     public void exportarPdf() {
         // Regla obligatoria: si el usuario cambió algún filtro, debe actualizar los resultados antes de exportar.
-        if (resultadoActual == null || filtrosModificados) {
-            AlertaUtil.mostrarAdvertencia(
-                    "Actualización requerida",
-                    "Los filtros fueron modificados o aún no se han consultado los resultados.\n\n"
-                            + "Presione primero el botón 'Consultar resultados' para que el PDF coincida exactamente con lo mostrado en pantalla."
-            );
+        if (!validarResultadosActualizados("exportar a PDF")) {
             return;
         }
 
@@ -186,6 +199,19 @@ public class ReportesController {
         } catch (Exception ex) {
             AlertaUtil.mostrarError("Error al exportar PDF", AlertaUtil.resumirErrorConexion(ex));
         }
+    }
+
+    private boolean validarResultadosActualizados(String accion) {
+        if (resultadoActual == null || filtrosModificados) {
+            AlertaUtil.mostrarAdvertencia(
+                    "Actualización requerida",
+                    "Los filtros fueron modificados o aún no se han consultado los resultados.\n\n"
+                            + "Presione primero el botón 'Consultar resultados' para que los datos coincidan exactamente antes de "
+                            + accion + "."
+            );
+            return false;
+        }
+        return true;
     }
 
     private void cargarCatalogosFiltros() {

@@ -14,36 +14,33 @@ public final class AlertaUtil {
     }
 
     public static void mostrarInfo(String titulo, String mensaje) {
-        Alert alerta = new Alert(Alert.AlertType.INFORMATION);
-        alerta.setTitle(titulo);
-        alerta.setHeaderText(null);
-        alerta.setContentText(mensaje);
+        Alert alerta = crearAlerta(Alert.AlertType.INFORMATION, titulo, mensaje);
         alerta.showAndWait();
     }
 
     public static void mostrarAdvertencia(String titulo, String mensaje) {
-        Alert alerta = new Alert(Alert.AlertType.WARNING);
-        alerta.setTitle(titulo);
-        alerta.setHeaderText(null);
-        alerta.setContentText(mensaje);
+        Alert alerta = crearAlerta(Alert.AlertType.WARNING, titulo, mensaje);
         alerta.showAndWait();
     }
 
     public static void mostrarError(String titulo, String mensaje) {
-        Alert alerta = new Alert(Alert.AlertType.ERROR);
-        alerta.setTitle(titulo);
-        alerta.setHeaderText(null);
-        alerta.setContentText(mensaje);
+        Alert alerta = crearAlerta(Alert.AlertType.ERROR, titulo, mensaje);
         alerta.showAndWait();
     }
 
     public static boolean confirmar(String titulo, String mensaje) {
-        Alert alerta = new Alert(Alert.AlertType.CONFIRMATION);
+        Alert alerta = crearAlerta(Alert.AlertType.CONFIRMATION, titulo, mensaje);
+        Optional<ButtonType> respuesta = alerta.showAndWait();
+        return respuesta.isPresent() && respuesta.get() == ButtonType.OK;
+    }
+
+    private static Alert crearAlerta(Alert.AlertType tipo, String titulo, String mensaje) {
+        Alert alerta = new Alert(tipo);
         alerta.setTitle(titulo);
         alerta.setHeaderText(null);
         alerta.setContentText(mensaje);
-        Optional<ButtonType> respuesta = alerta.showAndWait();
-        return respuesta.isPresent() && respuesta.get() == ButtonType.OK;
+        TemaUtil.aplicarTema(alerta.getDialogPane());
+        return alerta;
     }
 
     /**

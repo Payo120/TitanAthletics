@@ -107,7 +107,7 @@
             <StackPane minHeight="162.0" minWidth="162.0" prefHeight="162.0" prefWidth="162.0"
                        style="-fx-background-color: #FFFFFF; -fx-border-color: #CBD5E1; -fx-border-radius: 8; -fx-background-radius: 8;">
                 <ProgressIndicator fx:id="piQrPreview" maxHeight="36.0" maxWidth="36.0" visible="false"/>
-                <Label fx:id="lblQrPlaceholder" alignment="CENTER" styleClass="hint-label" text="Sin QR activo"
+                <Label fx:id="lblQrPlaceholder" alignment="CENTER" styleClass="qr-placeholder-label" text="Sin QR activo"
                        wrapText="true"/>
                 <ImageView fx:id="imgQrPreview" fitHeight="152.0" fitWidth="152.0" pickOnBounds="true"
                            preserveRatio="true" smooth="false" visible="false"/>

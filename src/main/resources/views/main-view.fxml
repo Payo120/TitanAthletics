@@ -3,7 +3,9 @@
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ToggleButton?>
 <?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
@@ -51,11 +53,15 @@
     <center>
         <BorderPane BorderPane.alignment="CENTER">
             <top>
-                <VBox spacing="3.0" styleClass="top-header" BorderPane.alignment="CENTER">
-                    <Label fx:id="lblTituloModulo" styleClass="module-title" text="Planes de Membresía"/>
-                    <Label fx:id="lblSubtituloModulo" styleClass="module-subtitle"
-                           text="Administre los planes disponibles, su duración en días y descripción."/>
-                </VBox>
+                <HBox alignment="CENTER_LEFT" spacing="12.0" styleClass="top-header" BorderPane.alignment="CENTER">
+                    <VBox spacing="3.0" HBox.hgrow="ALWAYS">
+                        <Label fx:id="lblTituloModulo" styleClass="module-title" text="Planes de Membresía"/>
+                        <Label fx:id="lblSubtituloModulo" styleClass="module-subtitle"
+                               text="Administre los planes disponibles, su duración en días y descripción."/>
+                    </VBox>
+                    <ToggleButton fx:id="btnTema" minWidth="-Infinity" mnemonicParsing="false"
+                                  onAction="#alternarTema" styleClass="theme-toggle-button" text="Modo oscuro"/>
+                </HBox>
             </top>
             <center>
                 <StackPane fx:id="contenedorPrincipal" styleClass="content-pane" BorderPane.alignment="CENTER"/>

@@ -69,15 +69,15 @@ public class MiembrosController {
             @Override
             protected void updateItem(String item, boolean empty) {
                 super.updateItem(item, empty);
+                getStyleClass().removeAll("estado-ok", "estado-danger", "estado-warn");
                 if (empty || item == null) {
                     setText(null);
-                    setStyle("");
                 } else {
                     setText(item);
                     switch (item) {
-                        case "Vigente" -> setStyle("-fx-text-fill: #15803D; -fx-font-weight: bold;");
-                        case "Vencido" -> setStyle("-fx-text-fill: #DC2626; -fx-font-weight: bold;");
-                        default -> setStyle("-fx-text-fill: #B45309; -fx-font-weight: bold;");
+                        case "Vigente" -> getStyleClass().add("estado-ok");
+                        case "Vencido" -> getStyleClass().add("estado-danger");
+                        default -> getStyleClass().add("estado-warn");
                     }
                 }
             }

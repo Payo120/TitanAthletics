@@ -1,18 +1,23 @@
 package org.example.titanathletics.report;
 
+import net.sf.jasperreports.engine.JasperPrint;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.text.PDFTextStripper;
+import org.example.titanathletics.controller.DialogoVistaPreviaReporte;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -152,6 +157,60 @@ class PlantillasReporteTest {
         assertTrue(texto.contains("Resumen de Actividad del Período"));
         assertTrue(texto.contains("Miembros activos al cierre del período"));
         assertTrue(texto.contains("Reservas registradas en el período"));
+    }
+
+    @Test
+    void vistaPreviaYExportacionPdfCoincidenEnPaginacionYContenido() throws Exception {
+        List<FilaMembresia> muchasFilas = new ArrayList<>();
+        for (int i = 1; i <= 45; i++) {
+            muchasFilas.add(new FilaMembresia(
+                    "Miembro Prueba " + i,
+                    String.format("001-010199-%04dA", i),
+                    i % 2 == 0 ? "Plan Mensual" : "Plan Trimestral",
+                    "01/11/2026",
+                    "30/11/2026",
+                    i % 3 == 0 ? "Vencido" : "Activo"
+            ));
+        }
+
+        int vencidos = (int) muchasFilas.stream().filter(f -> "Vencido".equals(f.getEstado())).count();
+        int activos = muchasFilas.size() - vencidos;
+
+        Map<String, Object> params = new HashMap<>();
+        params.put("titulo", "Reporte de Membresías Activas y Vencidas");
+        params.put("filtrosAplicados", "Plan: Todos | Fecha de corte: 25/11/2026 | Estado: Todas");
+        params.put("fechaGeneracion", "25/11/2026 10:30");
+        params.put("totalRegistros", muchasFilas.size());
+        params.put("totalActivos", activos);
+        params.put("totalVencidos", vencidos);
+        params.put("sinResultados", false);
+
+        ResultadoReporte resultado = new ResultadoReporte(TipoReporte.MEMBRESIAS, muchasFilas, params, "");
+
+        // 1. Generar JasperPrint para la vista previa y renderizar primera y última página
+        JasperPrint print = reporteService.construirJasperPrint(resultado);
+        assertNotNull(print);
+        int paginasPreview = print.getPages().size();
+        assertTrue(paginasPreview >= 2, "45 filas deben generar al menos 2 páginas para probar paginación");
+
+        var imgPrimera = DialogoVistaPreviaReporte.renderizarPagina(print, 0, 1.0f);
+        var imgUltima = DialogoVistaPreviaReporte.renderizarPagina(print, paginasPreview - 1, 1.25f);
+        assertTrue(imgPrimera.getWidth() > 0 && imgPrimera.getHeight() > 0);
+        assertTrue(imgUltima.getWidth() > imgPrimera.getWidth(), "El zoom 125% debe producir mayor resolución");
+
+        // 2. Exportar el mismo ResultadoReporte a PDF después de previsualizar y verificar coincidencia exacta
+        File pdf = DIR_SALIDA.resolve("membresias_multipagina.pdf").toFile();
+        reporteService.exportarAPdf(resultado, pdf);
+
+        try (PDDocument doc = Loader.loadPDF(pdf)) {
+            assertEquals(paginasPreview, doc.getNumberOfPages(),
+                    "La cantidad de páginas del PDF debe coincidir exactamente con la vista previa");
+            String texto = new PDFTextStripper().getText(doc).replaceAll("\\s+", " ");
+            assertTrue(texto.contains("Miembro Prueba 1"));
+            assertTrue(texto.contains("Miembro Prueba 45"));
+            assertTrue(texto.contains("Activos: " + activos));
+            assertTrue(texto.contains("Vencidos: " + vencidos));
+        }
     }
 
     private String extraerTextoPdf(File archivoPdf) throws Exception {

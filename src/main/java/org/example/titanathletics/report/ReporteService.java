@@ -175,15 +175,13 @@ public class ReporteService {
     }
 
     /**
-     * Compila la plantilla JRXML desde los recursos Maven, la llena con JRBeanCollectionDataSource
-     * usando el mismo conjunto de resultados mostrados en pantalla y exporta el archivo PDF.
+     * Compila la plantilla JRXML desde los recursos Maven y la llena con JRBeanCollectionDataSource
+     * usando exactamente los mismos filtros y datos mostrados en pantalla.
+     * Este {@link JasperPrint} se reutiliza tanto para la vista previa como para la exportación a PDF.
      */
-    public void exportarAPdf(ResultadoReporte resultado, File archivoDestino) {
+    public JasperPrint construirJasperPrint(ResultadoReporte resultado) {
         if (resultado == null) {
-            throw new ReglaNegocioException("Primero consulte un reporte antes de exportar.");
-        }
-        if (archivoDestino == null) {
-            throw new ReglaNegocioException("Seleccione una ruta válida para guardar el PDF.");
+            throw new ReglaNegocioException("Primero consulte un reporte antes de previsualizar o exportar.");
         }
 
         String rutaPlantilla = resultado.getTipo().getRutaPlantilla();
@@ -194,16 +192,50 @@ public class ReporteService {
 
             JasperReport plantillaCompilada = JasperCompileManager.compileReport(stream);
             JRBeanCollectionDataSource dataSource = new JRBeanCollectionDataSource(resultado.getFilas());
-            JasperPrint print = JasperFillManager.fillReport(
+            Map<String, Object> parametrosCopia = new HashMap<>(resultado.getParametros());
+            return JasperFillManager.fillReport(
                     plantillaCompilada,
-                    resultado.getParametros(),
+                    parametrosCopia,
                     dataSource
             );
-            JasperExportManager.exportReportToPdfFile(print, archivoDestino.getAbsolutePath());
         } catch (JRException ex) {
-            throw new ReglaNegocioException("Error al compilar o exportar el reporte PDF: " + ex.getMessage(), ex);
+            throw new ReglaNegocioException("Error al compilar o llenar la plantilla del reporte: " + ex.getMessage(), ex);
         } catch (ReglaNegocioException ex) {
             throw ex;
+        } catch (Exception ex) {
+            throw new ReglaNegocioException("No se pudo construir el reporte: " + ex.getMessage(), ex);
+        }
+    }
+
+    /**
+     * Compila y llena la plantilla JRXML mediante {@link #construirJasperPrint(ResultadoReporte)}
+     * y exporta el archivo PDF en la ruta seleccionada.
+     */
+    public void exportarAPdf(ResultadoReporte resultado, File archivoDestino) {
+        if (resultado == null) {
+            throw new ReglaNegocioException("Primero consulte un reporte antes de exportar.");
+        }
+        if (archivoDestino == null) {
+            throw new ReglaNegocioException("Seleccione una ruta válida para guardar el PDF.");
+        }
+        JasperPrint print = construirJasperPrint(resultado);
+        exportarAPdf(print, archivoDestino);
+    }
+
+    /**
+     * Exporta a PDF un {@link JasperPrint} ya generado.
+     */
+    public void exportarAPdf(JasperPrint jasperPrint, File archivoDestino) {
+        if (jasperPrint == null) {
+            throw new ReglaNegocioException("No hay un reporte compilado para exportar.");
+        }
+        if (archivoDestino == null) {
+            throw new ReglaNegocioException("Seleccione una ruta válida para guardar el PDF.");
+        }
+        try {
+            JasperExportManager.exportReportToPdfFile(jasperPrint, archivoDestino.getAbsolutePath());
+        } catch (JRException ex) {
+            throw new ReglaNegocioException("Error al exportar el reporte PDF: " + ex.getMessage(), ex);
         } catch (Exception ex) {
             throw new ReglaNegocioException("No se pudo generar el archivo PDF: " + ex.getMessage(), ex);
         }

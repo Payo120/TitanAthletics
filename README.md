@@ -1,5 +1,7 @@
 # Titan Athletics
 
+> **Evidencias de los últimos cambios (post-defensa):** consulta directamente la carpeta [`Ultimos Cambios/`](Ultimos%20Cambios/) para ver las capturas de pantalla de Planes sin asteriscos, Modo oscuro persistente y Vista previa real de JasperReports.
+
 Aplicación de escritorio para la administración de **membresías, clases deportivas, reservas, control de asistencia y reportes PDF** de un centro deportivo.
 
 Desarrollada para la asignatura **Programación de Escritorio** (segundo año de Ingeniería en Sistemas).

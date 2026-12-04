@@ -102,7 +102,7 @@ public final class DialogoVistaPreviaReporte {
 
         ComboBox<Integer> cmbZoom = new ComboBox<>(FXCollections.observableArrayList(NIVELES_ZOOM));
         cmbZoom.setValue(100);
-        cmbZoom.setPrefWidth(92);
+        cmbZoom.setPrefWidth(112);
         cmbZoom.setConverter(new StringConverter<>() {
             @Override
             public String toString(Integer valor) {

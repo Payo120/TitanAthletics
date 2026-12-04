@@ -654,6 +654,21 @@
     -fx-text-fill: -ta-text;
 }
 
+.table-cell.estado-ok {
+    -fx-text-fill: -ta-status-ok;
+    -fx-font-weight: bold;
+}
+
+.table-cell.estado-danger {
+    -fx-text-fill: -ta-status-danger;
+    -fx-font-weight: bold;
+}
+
+.table-cell.estado-warn {
+    -fx-text-fill: -ta-status-warn;
+    -fx-font-weight: bold;
+}
+
 /* ScrollBars en modo oscuro */
 .dark-theme .scroll-bar:vertical,
 .dark-theme .scroll-bar:horizontal {
